@@ -52,7 +52,8 @@ def to_graph(token):
         orth_phrase=''.join(child.text_with_ws for child in token.subtree).strip(),
         start=token.idx,
         end=token.idx+len(token.orth_),
-        index=token.i
+        index=token.i,
+        index_from=token.i-1
     )
 
     children_lat = chain(
@@ -99,7 +100,18 @@ def get_child(dep=None, lemma=None, root=False, store=None):
     return child
 
 
+def get_lookahead(token,prefix_out=False):
 
+    if prefix_out:
+        stem=x.out('dep')
+    else:
+        stem=x
+
+    children=[get_lookahead(child,prefix_out=True) for child in token.children]
+    self=stem.has('lemma', token.lemma_)
+    if children:
+        self=self._and(*children)
+    return self
 
 def build_full_trav(token):
     root = token.dep_ == 'ROOT'
@@ -107,7 +119,8 @@ def build_full_trav(token):
     var_names = [f'v{child.i}' for child in token.subtree if child.dep_ != 'ROOT'] + ['root']
 
     children = [
-        x.has('lemma', child.lemma_) for child in token.children
+        get_lookahead(child) for child in token.children
+        #x.has('lemma', child.lemma_) for child in token.children
         # x.has('lemma', 'jane'),
     ]
 
@@ -120,7 +133,8 @@ def build_full_trav(token):
     ) if children else x.out('dep')
 
     and_children = [
-        x.out('dep').has('lemma', child.lemma_) for child in token.children
+        get_lookahead(child,prefix_out=True) for child in token.children
+        #x.out('dep').has('lemma', child.lemma_) for child in token.children
     ]
 
     if root:
@@ -172,7 +186,7 @@ def build_full_trav(token):
     return trav
 
 #'Peter loves Jane'
-search_term = get_search_term('Peter loved Mary')
+search_term = get_search_term('Peter loved fat Brian')
 trav = build_full_trav(search_term)
 results = trav.toList()
 print(results)
@@ -204,4 +218,4 @@ ftvf=found_term_vecs.flatten()
 sim=np.dot(stvf, ftvf) / (np.linalg.norm(stvf) * np.linalg.norm(ftvf))
 print(sim)
 
-pairs=g.V().out('dep').property('index').as_('a').repeat(x.out('dep')).emit().property('index').as_('b').valueMap().select('a','b').toList()
+#pairs=g.V().out('dep').property('index').as_('a').repeat(x.out('dep')).emit().property('index').as_('b').valueMap().select('a','b').toList()
