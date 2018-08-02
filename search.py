@@ -16,9 +16,31 @@ def make_dep(g, parent, dep, child, **kwargs):
     dep = dep.to(g.V(child))
     return dep.next()
 
+@attr.s
+class Element:
+
+    @property
+    def subtree(self):
+
+        yield self
+        for child in self.children:
+            yield child
+            yield from child.children
+
+    def set_subtree_vars(self):
+
+        children_flat=list(self.subtree)
+        self.subtree_vars=[f'v{i}_{c.lemma}' for i,c in enumerate(children_flat,start=1)]
+        for sv,child in zip(self.subtree_vars,children_flat):
+            child.var=sv
+
+    def append(self,*children):
+
+        self.children+=children
+        self.set_subtree_vars()
 
 @attr.s
-class Token:
+class Token(Element):
     pos = attr.ib()
     lemma = attr.ib()
     orth = attr.ib()
@@ -30,7 +52,11 @@ class Token:
     index_from = attr.ib()
     lefts = attr.ib()
     rights = attr.ib()
-    childen = attr.ib()
+    children = attr.ib()
+    var = attr.ib()
+    subtree_vars = attr.ib()
+
+
 
     def to_graph(self, g):
         self.vertex = make_token(g, **attr.asdict(self))
@@ -46,52 +72,57 @@ class Token:
             vertex_children[child.index] = vertex_child
             dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=lat)
 
-        for i1, v1 in vertex_children.items():
-            for i2, v2 in vertex_children.items():
-                if i1 == i2 - 1:
-                    make_dep(g, v1, 'seq', v2, lat=lat)
+        # for i1, v1 in vertex_children.items():
+        #     for i2, v2 in vertex_children.items():
+        #         if i1 == i2 - 1:
+        #             make_dep(g, v1, 'seq', v2, lat=lat)
 
         return self.vertex
 
-    def get_lookahead(self, stem=x):
 
-        parent = stem.has('lemma', self.lemma)
-        children = [c.get_lookahead(stem=x.out('dep')) for c in self.childen]
+    def get_match_has(self):
 
-        if children:
-            parent = parent.and_(*children)
+        return x.has('lemma', self.lemma)
 
-        return parent
+    def get_match_as_subquery(self, parent_var):
 
-    def get_neg_lookahead_children(self, stem=x):
+        parent = x.as_(parent_var).coalesce(x.out('dep')).coalesce(self.get_match_has()).as_(self.var)
+        subqueries = [parent]
+        for child in self.children:
+            subqueries += child.get_match_as_subquery(self.var)
+        return subqueries
 
-        if not self.childen:
-            return None
+    def get_query(self, g):
 
-        parent = stem.out('dep')
-        children = [c.get_lookahead(stem=x) for c in self.childen]
+        subqueries = []
+        for child in self.children:
+            subqueries += child.get_match_as_subquery(self.var)
 
-        return parent.where(
-            x.not_(
-                x.or_(
-                    *children
-                )
-            )
-        )
+        return g.V().match(
+            x.as_(self.var).coalesce(self.get_match_has()),
+            # x.as_(self.var).coalesce(x.union(x.has('lemma', self.lemma),x.has('lemma', 'hat'))),
+            x.as_(self.var).repeat(x.out('dep')).emit().valueMap().fold().as_('_descendants_'),
+            *subqueries,
+            # x.as_(self.var).repeat(x.out('dep')).emit().as_('_descendants'),
+        ).select(*self.subtree_vars + ['_descendants_'])
 
-    def get_non_child_desc(self, stem=x):
-
-        return stem.repeat(self.get_neg_lookahead_children()).emit().dedup()
+    @property
+    def root(self):
+        return self.dep == 'ROOT'
 
     @classmethod
-    def from_text(cls, text, nlp):
+    def from_text(cls, text, nlp, dep=None):
 
         doc = nlp(text)
         token = list(doc.sents)[0].root
-        return cls.from_spacy(token)
+        self=cls.from_spacy(token)
+        if dep:
+            self.dep=dep
+        return self
 
     @classmethod
     def from_spacy(cls, token):
+
         return cls(
             pos=token.pos_,
             lemma=token.lemma_,
@@ -104,5 +135,83 @@ class Token:
             index_from=token.i - 1,
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
-            childen=[cls.from_spacy(c) for c in token.children],
+            children=[cls.from_spacy(c) for c in token.children],
+            var=f'v{token.i}',
+            subtree_vars=[f'v{c.i}' for c in token.subtree]
         )
+
+
+@attr.s
+class Sentence:
+    root = attr.ib()
+    text=attr.ib()
+
+    def make_vertex(self, g):
+        token = g.addV('sentence')
+        for key, value in attr.asdict(self).items():
+            token.property(key, value)
+        return token.next()
+
+    def to_graph(self, g):
+        self.vertex = self.make_vertex(g)
+        root_vertex=self.root.to_graph(g)
+        dep = make_dep(g, self.vertex, 'root', root_vertex)
+        return self.vertex
+
+    @classmethod
+    def from_spacy(cls, sentence):
+
+        return cls(
+            root=Token.from_spacy(sentence.root),
+            text=sentence.text
+        )
+
+
+@attr.s
+class Document:
+    name=attr.ib()
+    sentences = attr.ib()
+
+    def make_vertex(self, g):
+        token = g.addV('document')
+        for key, value in attr.asdict(self).items():
+            token.property(key, value)
+        return token.next()
+
+    def to_graph(self, g):
+        self.vertex = self.make_vertex(g)
+        for sentence in self.sentences:
+            vertex_sentence=sentence.to_graph(g)
+            dep = make_dep(g, self.vertex, 'sentence', vertex_sentence)
+        return self.vertex
+
+    @classmethod
+    def from_spacy(cls, document):
+
+        return cls(
+            sentences=[Sentence.from_spacy(s) for s in document.sents],
+            name=document.text
+        )
+
+    @classmethod
+    def from_text(cls, text, nlp):
+
+        return cls.from_spacy(nlp(text))
+
+@attr.s
+class Alternative(Element):
+
+    children=attr.ib()
+
+    def get_match_as_subquery(self, parent_var):
+
+
+        subqueries = []
+        for child in self.children:
+            subqueries += child.get_match_as_subquery(parent_var)
+
+        x.as_(self.var).coalesce(x.union(x.has('lemma', self.lemma), x.has('lemma', 'hat'))),
+
+        parent = x.as_(parent_var).coalesce(x.out('dep')).has('lemma', self.lemma).as_(self.var)
+
+        return subqueries
