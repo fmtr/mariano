@@ -1,5 +1,15 @@
 import attr
 from gremlin_python.process.graph_traversal import __ as x
+from copy import deepcopy
+
+def copy_traversal(t):
+    return type(t)(t.graph, t.traversal_strategies, deepcopy(t.bytecode))
+
+def join_traversal(a,b):
+    a,b=copy_traversal(a),copy_traversal(b)
+    b.bytecode.step_instructions = a.bytecode.step_instructions + b.bytecode.step_instructions
+    return b
+
 
 
 def make_token(g, **kwargs):
@@ -7,6 +17,8 @@ def make_token(g, **kwargs):
     for key, value in kwargs.items():
         token.property(key, value)
     return token.next()
+
+
 
 
 def make_dep(g, parent, dep, child, **kwargs):
@@ -80,31 +92,46 @@ class Token(Element):
         return self.vertex
 
 
-    def get_match_has(self):
+    def get_match_has(self,stem=x):
 
-        return x.has('lemma', self.lemma)
+        return stem.has('lemma', self.lemma)
 
-    def get_match_as_subquery(self, parent_var):
+    def get_match_has_all(self,stem=None):
 
-        parent = x.as_(parent_var).coalesce(x.out('dep')).coalesce(self.get_match_has()).as_(self.var)
-        subqueries = [parent]
+        if not stem:
+            stem=x
+
+        parent=self.get_match_has(stem)
+        hass=[parent]
         for child in self.children:
-            subqueries += child.get_match_as_subquery(self.var)
-        return subqueries
+            child_hma=child.get_match_has_all(stem=x.out('dep'))
+            child_hma=[join_traversal(parent,hm) for hm in child_hma]
+            hass+=child_hma
+
+        return hass
+
+    def get_match_as_subquery(self, stem):
+
+        parent=stem.has('lemma',self.lemma)
+
+        for child in self.children:
+            parent=child.get_match_as_subquery(parent.out('dep'))
+            parent=parent.in_('dep')
+
+        return parent
 
     def get_query(self, g):
 
-        subqueries = []
-        for child in self.children:
-            subqueries += child.get_match_as_subquery(self.var)
+        filter_section=g.V().filter(self.get_match_as_subquery(x)).project(*[f'{child.lemma}' for child in self.subtree])
+        return self.get_query_projection(filter_section)
 
-        return g.V().match(
-            x.as_(self.var).coalesce(self.get_match_has()),
-            # x.as_(self.var).coalesce(x.union(x.has('lemma', self.lemma),x.has('lemma', 'hat'))),
-            x.as_(self.var).repeat(x.out('dep')).emit().valueMap().fold().as_('_descendants_'),
-            *subqueries,
-            # x.as_(self.var).repeat(x.out('dep')).emit().as_('_descendants'),
-        ).select(*self.subtree_vars + ['_descendants_'])
+    def get_query_projection(self,stem):
+
+        bys=self.get_match_has_all()
+        for by in bys:
+            stem.by(by)
+
+        return stem
 
     @property
     def root(self):

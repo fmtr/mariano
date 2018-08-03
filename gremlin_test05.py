@@ -27,7 +27,7 @@ def get_ids(verteces):
     return set([v.id for v in verteces])
 
 
-query = g.V().has('lemma', 'love').out('dep').has('lemma', 'jane').out('dep').has('lemma','thin').in_('dep').in_('dep').out('dep').has('lemma', 'peter').in_('dep')
+token=search.Token.from_text('Peter loves thin Jane',nlp=nlp)
+#ma=token.get_match_has_all(x)
+query=token.get_query(g)
 results=query.toList()
-
-#g.V().has('lemma','love').project('root','a','b').by(x.identity().project('a1').by(x.identity())).by(x.out().has('lemma','peter').fold()).by(x.out().has('lemma','peter').fold()).toList()
