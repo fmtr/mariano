@@ -36,8 +36,8 @@ class Element:
 
         yield self
         for child in self.children:
-            yield child
-            yield from child.children
+            #yield child
+            yield from child.subtree
 
     def set_subtree_vars(self):
 
@@ -65,13 +65,13 @@ class Token(Element):
     lefts = attr.ib()
     rights = attr.ib()
     children = attr.ib()
-    var = attr.ib()
     subtree_vars = attr.ib()
 
 
 
     def to_graph(self, g):
-        self.vertex = make_token(g, **attr.asdict(self))
+        props={k:v for k,v in attr.asdict(self).items() if k not in ('lefts','rights','children')}
+        self.vertex = make_token(g, **props)
 
         children_lat = (
                 [['left', child] for child in self.lefts] +
@@ -122,7 +122,8 @@ class Token(Element):
 
     def get_query(self, g):
 
-        filter_section=g.V().filter(self.get_match_as_subquery(x)).project(*[f'{child.lemma}' for child in self.subtree])
+        subtree=list(self.subtree)
+        filter_section=g.V().filter(self.get_match_as_subquery(x)).project(*[child.var for child in subtree])
         return self.get_query_projection(filter_section)
 
     def get_query_projection(self,stem):
@@ -132,6 +133,10 @@ class Token(Element):
             stem.by(by)
 
         return stem
+
+    @property
+    def var(self):
+        return f'{self.lemma}_{id(self)}'
 
     @property
     def root(self):
@@ -163,7 +168,6 @@ class Token(Element):
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
             children=[cls.from_spacy(c) for c in token.children],
-            var=f'v{token.i}',
             subtree_vars=[f'v{c.i}' for c in token.subtree]
         )
 
@@ -176,6 +180,8 @@ class Sentence:
     def make_vertex(self, g):
         token = g.addV('sentence')
         for key, value in attr.asdict(self).items():
+            if key in ('root'):
+                continue
             token.property(key, value)
         return token.next()
 
@@ -202,6 +208,8 @@ class Document:
     def make_vertex(self, g):
         token = g.addV('document')
         for key, value in attr.asdict(self).items():
+            if key in ('sentences'):
+                continue
             token.property(key, value)
         return token.next()
 
