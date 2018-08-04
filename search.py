@@ -1,16 +1,24 @@
 import attr
-from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.graph_traversal import __ as x, GraphTraversal
 from copy import deepcopy
+import hashlib
 
 def copy_traversal(t):
+    if t==x:
+        return t
     return type(t)(t.graph, t.traversal_strategies, deepcopy(t.bytecode))
 
 def join_traversal(a,b):
+    if a==x:
+        return b
+    if b==x:
+        return a
     a,b=copy_traversal(a),copy_traversal(b)
     b.bytecode.step_instructions = a.bytecode.step_instructions + b.bytecode.step_instructions
     return b
 
-
+def get_hash(s):
+    return hashlib.md5(s.encode('utf-8')).hexdigest()
 
 def make_token(g, **kwargs):
     token = g.addV('token')
@@ -42,14 +50,80 @@ class Element:
     def set_subtree_vars(self):
 
         children_flat=list(self.subtree)
-        self.subtree_vars=[f'v{i}_{c.lemma}' for i,c in enumerate(children_flat,start=1)]
-        for sv,child in zip(self.subtree_vars,children_flat):
-            child.var=sv
+        #self.subtree_vars=[f'v{i}_{c.lemma}' for i,c in enumerate(children_flat,start=1)]
+        # for sv,child in zip(self.subtree_vars,children_flat):
+        #     child.var=sv
 
     def append(self,*children):
 
         self.children+=children
         self.set_subtree_vars()
+
+
+    def get_match_has(self,stem=x):
+
+        return stem.has('lemma', self.lemma)
+
+    def get_match_has_all(self,stem):
+
+        if not self.root:
+            stem=stem.out('dep')
+
+        parent=self.get_match_has(stem)
+        hass=[
+            parent
+            #copy_traversal(parent).repeat(x.out('dep')).emit().fold()
+        ]
+        for child in self.children:
+            child_hma=child.get_match_has_all(stem=x)
+            child_hma=[join_traversal(parent,hm) for hm in child_hma]
+            hass+=child_hma
+
+        return hass
+
+    def get_match_as_subquery(self, stem):
+
+        if not self.root:
+            stem=stem.out('dep')
+
+        parent=stem.has('lemma',self.lemma)
+
+        for child in self.children:
+            parent=child.get_match_as_subquery(parent)
+            parent=parent.in_('dep')
+
+        return parent
+
+    def get_query(self, g):
+
+        subtree=list(self.subtree)
+
+        vars=[]
+        for child in subtree:
+            vars+=[
+                child.var,
+                #child.var+'_desc'
+            ]
+
+        filter_section=g.V().filter(self.get_match_as_subquery(x)).project(*vars)
+        #return filter_section
+        return self.get_query_projection(filter_section)
+
+    def get_query_projection(self,stem):
+
+        bys=self.get_match_has_all(x)
+        for by in bys:
+            stem.by(by)
+
+        return stem
+
+    @property
+    def var_prefix(self):
+        return self.lemma
+
+    @property
+    def var(self):
+        return f'{self.var_prefix[:10]}_{get_hash(str(id(self)))[:10]}'
 
 @attr.s
 class Token(Element):
@@ -92,51 +166,6 @@ class Token(Element):
         return self.vertex
 
 
-    def get_match_has(self,stem=x):
-
-        return stem.has('lemma', self.lemma)
-
-    def get_match_has_all(self,stem=None):
-
-        if not stem:
-            stem=x
-
-        parent=self.get_match_has(stem)
-        hass=[parent]
-        for child in self.children:
-            child_hma=child.get_match_has_all(stem=x.out('dep'))
-            child_hma=[join_traversal(parent,hm) for hm in child_hma]
-            hass+=child_hma
-
-        return hass
-
-    def get_match_as_subquery(self, stem):
-
-        parent=stem.has('lemma',self.lemma)
-
-        for child in self.children:
-            parent=child.get_match_as_subquery(parent.out('dep'))
-            parent=parent.in_('dep')
-
-        return parent
-
-    def get_query(self, g):
-
-        subtree=list(self.subtree)
-        filter_section=g.V().filter(self.get_match_as_subquery(x)).project(*[child.var for child in subtree])
-        return self.get_query_projection(filter_section)
-
-    def get_query_projection(self,stem):
-
-        bys=self.get_match_has_all()
-        for by in bys:
-            stem.by(by)
-
-        return stem
-
-    @property
-    def var(self):
-        return f'{self.lemma}_{id(self)}'
 
     @property
     def root(self):
@@ -236,17 +265,35 @@ class Document:
 @attr.s
 class Alternative(Element):
 
+    root=True
     children=attr.ib()
 
-    def get_match_as_subquery(self, parent_var):
+    @property
+    def var_prefix(self):
+        return '_'.join(c.var_prefix for c in self.children)
 
+    def get_match_as_subquery(self, stem):
 
-        subqueries = []
+        if not self.root:
+            stem.out('dep')
+
+        children=[child.get_match_as_subquery(x) for child in self.children]
+        parent=stem.union(*children)
+        #parent = parent.in_('dep')
+
+        return parent
+
+    def get_match_has_all(self,stem):
+
+        # if not self.root:
+        #     stem.out('dep')
+
+        children=[]
         for child in self.children:
-            subqueries += child.get_match_as_subquery(parent_var)
+            child_hma=child.get_match_has_all(stem=x)
+            children+=child_hma
 
-        x.as_(self.var).coalesce(x.union(x.has('lemma', self.lemma), x.has('lemma', 'hat'))),
+        parent=copy_traversal(stem).union(*[copy_traversal(hma) for hma in children])
+        children=[join_traversal(stem,hm) for hm in children]
 
-        parent = x.as_(parent_var).coalesce(x.out('dep')).has('lemma', self.lemma).as_(self.var)
-
-        return subqueries
+        return [parent]+children
