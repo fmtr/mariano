@@ -46,7 +46,7 @@ football2 = search.Token.from_text('football', nlp, dep='dobj')
 curry = search.Token.from_text('hot curry', nlp, dep='dobj')
 dancing = search.Token.from_text('dancing', nlp, dep='dobj')
 mary_or_football = search.Union([
-    mary, football,football2,search.Union([curry,dancing])
+    mary, football, football2, search.Union([curry, dancing])
     # curry, dancing
 ])
 loved = search.Token.from_text('love', nlp)
@@ -63,8 +63,17 @@ query_simple = g.V().has('lemma', 'love').union(x.out('dep').has('lemma', 'jane'
 query = g.V().has(
     'lemma',
     'love'
-).as_('love').out('dep').has('lemma', 'peter').as_('peter').select('love').optional(x.out('dep').has('lemma', 'jane').as_('jane')).select('love').optional(x.out('dep').has('lemma', 'football').as_('football')).choose(x.select('football'),x.identity(),x.id().as_('football').select('love')).choose(x.select('jane'),x.identity(),x.id().as_('jane').select('love'))
-
-results = query.select('love','football','jane','peter').toList()
+).as_('love') \
+    .optional(x.out('dep').has('lemma', 'peter').as_('peter')) \
+    .select('love')\
+    .optional(x.out('dep').has('lemma', 'curry').as_('jane')) \
+    .choose(
+        x.select('jane'), x.select('jane'),
+        x.choose(x.select('peter'), x.select('peter'),x.select('!'))
+    ).as_('jane_peter')\
+ .choose(x.select('jane'), x.select('jane'), x.constant([]).as_('jane'))\
+ .choose(x.select('peter'),x.select('peter'),x.constant([]).as_('peter'))
+# select('love','football','jane','peter')
+results = query.select('love','jane','peter','jane_peter').toList()
 
 print(to_python(query))

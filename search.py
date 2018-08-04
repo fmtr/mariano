@@ -108,7 +108,7 @@ class Element:
         filter_section=self.get_match_as_subquery(g.V())
 
         for var in vars:
-            parent=filter_section.choose(x.select(var),x.select(var),x.id().as_(var).select(self.var))
+            parent=filter_section.choose(x.select(var),x.select(var),x.constant([]).as_(var).select(self.var))
         parent=parent.select(*vars)
 
         return parent
