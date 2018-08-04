@@ -23,6 +23,7 @@ document = """
 Mike loves Amanda.
 Peter loves football.
 Peter loves thin Jane.
+Peter loves hot curry.
 """.strip().splitlines()
 document = ' '.join(document)
 doc = nlp(document)
@@ -41,12 +42,14 @@ def get_ids(verteces):
 peter = search.Token.from_text('Peter', nlp, dep='nsubj')
 mary = search.Token.from_text('Jane', nlp, dep='dobj')
 football = search.Token.from_text('football', nlp, dep='dobj')
-mary_or_football = search.Alternative([mary, football])
+curry = search.Token.from_text('hot curry', nlp, dep='dobj')
+dancing = search.Token.from_text('dancing', nlp, dep='dobj')
+mary_or_football = search.Alternative([mary, football, curry, dancing])
 loved = search.Token.from_text('love', nlp)
 loved.append(peter, mary_or_football)
 
 query = loved.get_query(g)
-# results=query.toList()
+results=query.toList()
 
 query_simple = g.V().has('lemma', 'love').union(x.out('dep').has('lemma', 'jane'),
                                                 x.out('dep').has('lemma', 'football'))
@@ -54,8 +57,95 @@ query_simple = g.V().has('lemma', 'love').union(x.out('dep').has('lemma', 'jane'
 
 # results_qs=query_simple.toList()
 
-
-
-
-print(to_python(query))
-
+query=g.V().filter(
+    x.has(
+        'lemma',
+        'love'
+    ).out(
+        'dep'
+    ).has(
+        'lemma',
+        'peter'
+    ).in_(
+        'dep'
+    ).union(
+        x.out(
+            'dep'
+        ).has(
+            'lemma',
+            'jane'
+        ),
+        x.out(
+            'dep'
+        ).has(
+            'lemma',
+            'football'
+        )
+    ).in_(
+        'dep'
+    )
+).project(
+    'love_a8fc64e342',
+    'peter_5cf775932a',
+    'jane_footb_af921f99f4',
+    'jane_ed11249e8a',
+    'football_0a01a33273'
+).by(
+    x.has(
+        'lemma',
+        'love'
+    )
+).by(
+    x.has(
+        'lemma',
+        'love'
+    ).out(
+        'dep'
+    ).has(
+        'lemma',
+        'peter'
+    )
+).by(
+    x.identity()
+    # x.has(
+    #     'lemma',
+    #     'love'
+    # ).union(
+    #     x.out(
+    #         'dep'
+    #     ).has(
+    #         'lemma',
+    #         'jane'
+    #     ),
+    #     x.out(
+    #         'dep'
+    #     ).has(
+    #         'lemma',
+    #         'football'
+    #     )
+    # )
+).by(
+    x.identity()
+    # x.has(
+    #     'lemma',
+    #     'love'
+    # ).out(
+    #     'dep'
+    # ).has(
+    #     'lemma',
+    #     'jane'
+    # )
+).by(
+    x.optional(
+    x.has(
+        'lemma',
+        'love'
+    ).out(
+        'dep'
+    ).has(
+        'lemma',
+        'football'
+    )
+    )
+)
+results=query.toList()

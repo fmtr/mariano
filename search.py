@@ -294,6 +294,6 @@ class Alternative(Element):
             children+=child_hma
 
         parent=copy_traversal(stem).union(*[copy_traversal(hma) for hma in children])
-        children=[join_traversal(stem,hm) for hm in children]
+        children=[join_traversal(stem,hm).fold() for hm in children]
 
         return [parent]+children
