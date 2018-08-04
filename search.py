@@ -86,7 +86,7 @@ class Element:
         if not self.root:
             stem=stem.out('dep')
 
-        parent=stem.has('lemma',self.lemma)
+        parent=stem.has('lemma',self.lemma).as_(self.var)
 
         for child in self.children:
             parent=child.get_match_as_subquery(parent)
@@ -105,8 +105,8 @@ class Element:
                 #child.var+'_desc'
             ]
 
-        filter_section=g.V().filter(self.get_match_as_subquery(x)).project(*vars)
-        #return filter_section
+        filter_section=self.get_match_as_subquery(g.V()).select(*vars)
+        return filter_section
         return self.get_query_projection(filter_section)
 
     def get_query_projection(self,stem):
@@ -278,11 +278,19 @@ class Union(Element):
         if not self.root:
             stem.out('dep')
 
-        children=[child.get_match_as_subquery(x) for child in self.children]
-        parent=getattr(stem,self.operator)(*children)
-        #parent = parent.in_('dep')
+        vars_subtrees=[]
+        for child in self.children:
+            for sc in child.subtree:
+                vars_subtrees.append(sc.var)
 
-        return parent
+        children=[child.get_match_as_subquery(x) for child in self.children]
+        parent=getattr(stem,self.operator)(*children).as_(self.var)
+
+        for var in vars_subtrees:
+            parent=parent.choose(x.select(var),x.select(self.var),x.id().as_(var).select(self.var))
+
+
+        return parent.select(self.var)
 
     def get_match_has_all(self,stem):
 
