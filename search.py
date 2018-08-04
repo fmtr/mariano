@@ -263,9 +263,10 @@ class Document:
         return cls.from_spacy(nlp(text))
 
 @attr.s
-class Alternative(Element):
+class Union(Element):
 
     root=True
+    operator='union'
     children=attr.ib()
 
     @property
@@ -278,7 +279,7 @@ class Alternative(Element):
             stem.out('dep')
 
         children=[child.get_match_as_subquery(x) for child in self.children]
-        parent=stem.union(*children)
+        parent=getattr(stem,self.operator)(*children)
         #parent = parent.in_('dep')
 
         return parent
@@ -293,7 +294,12 @@ class Alternative(Element):
             child_hma=child.get_match_has_all(stem=x)
             children+=child_hma
 
-        parent=copy_traversal(stem).union(*[copy_traversal(hma) for hma in children])
+        parent=copy_traversal(stem)
+        parent=getattr(parent,self.operator)(*[copy_traversal(hma) for hma in children])
         children=[join_traversal(stem,hm).fold() for hm in children]
 
         return [parent]+children
+
+
+class Alternative(Union):
+    operator = 'coalesce'

@@ -6,7 +6,6 @@ from gremlin_python.process.traversal import Bytecode, P, T
 import textwrap
 from tools import to_python
 
-
 import search
 
 # load_statics(globals())
@@ -42,110 +41,30 @@ def get_ids(verteces):
 peter = search.Token.from_text('Peter', nlp, dep='nsubj')
 mary = search.Token.from_text('Jane', nlp, dep='dobj')
 football = search.Token.from_text('football', nlp, dep='dobj')
+football2 = search.Token.from_text('football', nlp, dep='dobj')
+# footballs = search.Token.from_text('footballs', nlp, dep='dobj')
 curry = search.Token.from_text('hot curry', nlp, dep='dobj')
 dancing = search.Token.from_text('dancing', nlp, dep='dobj')
-mary_or_football = search.Alternative([mary, football, curry, dancing])
+mary_or_football = search.Union([
+    mary, football, football2
+    # curry, dancing
+])
 loved = search.Token.from_text('love', nlp)
 loved.append(peter, mary_or_football)
 
 query = loved.get_query(g)
-results=query.toList()
+results = query.toList()
 
 query_simple = g.V().has('lemma', 'love').union(x.out('dep').has('lemma', 'jane'),
                                                 x.out('dep').has('lemma', 'football'))
 
-
 # results_qs=query_simple.toList()
 
-query=g.V().filter(
-    x.has(
-        'lemma',
-        'love'
-    ).out(
-        'dep'
-    ).has(
-        'lemma',
-        'peter'
-    ).in_(
-        'dep'
-    ).union(
-        x.out(
-            'dep'
-        ).has(
-            'lemma',
-            'jane'
-        ),
-        x.out(
-            'dep'
-        ).has(
-            'lemma',
-            'football'
-        )
-    ).in_(
-        'dep'
-    )
-).project(
-    'love_a8fc64e342',
-    'peter_5cf775932a',
-    'jane_footb_af921f99f4',
-    'jane_ed11249e8a',
-    'football_0a01a33273'
-).by(
-    x.has(
-        'lemma',
-        'love'
-    )
-).by(
-    x.has(
-        'lemma',
-        'love'
-    ).out(
-        'dep'
-    ).has(
-        'lemma',
-        'peter'
-    )
-).by(
-    x.identity()
-    # x.has(
-    #     'lemma',
-    #     'love'
-    # ).union(
-    #     x.out(
-    #         'dep'
-    #     ).has(
-    #         'lemma',
-    #         'jane'
-    #     ),
-    #     x.out(
-    #         'dep'
-    #     ).has(
-    #         'lemma',
-    #         'football'
-    #     )
-    # )
-).by(
-    x.identity()
-    # x.has(
-    #     'lemma',
-    #     'love'
-    # ).out(
-    #     'dep'
-    # ).has(
-    #     'lemma',
-    #     'jane'
-    # )
-).by(
-    x.optional(
-    x.has(
-        'lemma',
-        'love'
-    ).out(
-        'dep'
-    ).has(
-        'lemma',
-        'football'
-    )
-    )
-)
-results=query.toList()
+query = g.V().has(
+    'lemma',
+    'love'
+).as_('love').out('dep').has('lemma', 'peter').select('love').out('dep').union(
+    x.has('lemma', 'jane').as_('jane'), x.has('lemma', 'football').as_('football'),
+).as_('jane_football').choose(x.select('football'),x.select('jane_football'),x.id().as_('football').select('jane_football')).identity().choose(x.select('jane'),x.identity(),x.id().as_('jane').select('jane_football')).in_('dep')
+
+results = query.select('love','jane_football','football','jane').toList()
