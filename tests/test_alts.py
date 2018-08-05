@@ -19,7 +19,7 @@ Mike loved Amanda.
 Peter loves football.
 Peter loves thin Jane.
 Peter loves hot curry.
-Phil hates London.
+Phil hates grim London.
 """.strip().splitlines()
 document = ' '.join(document)
 
@@ -52,9 +52,12 @@ def compare_results(e, a):
 
 def test_tokens_basic():
     query = peter
+
     expected = ['Peter', 'Peter', 'Peter']
     actual = query.get_results_test(g)
     compare_results(expected, actual)
+
+
 
     query = jane
     expected = ['Jane']
@@ -83,6 +86,8 @@ def test_tokens_specific():
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
+
+
     query = search.Token(dep='amod')
     expected = ['thin', 'hot']
     actual = query.get_results_test(g)
@@ -90,9 +95,14 @@ def test_tokens_specific():
 
     amod_parent = search.Token(lefts=[search.Token(dep='amod')])
     query = search.Token(pos='VERB', rights=[amod_parent])
-    print(to_python(query.get_query(g)))
+
     expected = [{'*Token*': 'Jane', 'VERB': 'loves', 'amod': 'thin'},
                 {'*Token*': 'curry', 'VERB': 'loves', 'amod': 'hot'}]
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+    query = search.Token(lemma={'peter','jane'}, dep={'nsubj','dobj'})
+    expected = ['Peter', 'Peter', 'Jane', 'Peter']
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 

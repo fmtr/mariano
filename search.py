@@ -1,8 +1,10 @@
 import attr
 from gremlin_python.process.graph_traversal import __ as x, GraphTraversal
 from gremlin_python.structure.graph import Vertex
+from gremlin_python.process.traversal import Bytecode, P, T
 from copy import deepcopy
 import hashlib
+from tools import to_python
 
 
 def copy_traversal(t):
@@ -55,6 +57,13 @@ class Element:
         keys='orth', 'lemma', 'tag', 'pos', 'dep'
         as_dict= {k: v for k,v in as_dict.items() if v and k in keys}
         for k,v in as_dict.items():
+            if type(v) is not str:
+                if len(v)==1:
+                    v=v[0]
+                else:
+                    v=P.within(*v)
+
+
             stem=stem.has(k,v)
 
         return stem
@@ -112,6 +121,9 @@ class Element:
             for result in results
         ]
 
+    def print(self,g, stream=print):
+        stream(to_python(self.get_query(g)))
+
     @property
     def var_prefix(self):
         return self.orth or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
@@ -125,7 +137,9 @@ class Element:
 class Token(Element):
     pos = attr.ib(default=None)
     tag = attr.ib(default=None)
+    #lemma = attr.ib(factory=set, converter=lambda s: {s} if type(s) is not set else s)
     lemma = attr.ib(default=None)
+
     orth = attr.ib(default=None)
     text_with_ws = attr.ib(default=None)
     dep = attr.ib(default=None)

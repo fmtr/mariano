@@ -1,6 +1,7 @@
 import textwrap
+from gremlin_python.process.traversal import Bytecode, P, T
 
-UNDERSCORES = {'in', }
+UNDERSCORES = {'in', 'as'}
 
 
 def to_python(instructions):
@@ -14,6 +15,8 @@ def to_python(instructions):
 
     if instructions==[]:
         return '[]'
+    if type(instructions) is P:
+        return str(instructions)
 
     command, args = instructions[0], instructions[1:]
     command = f'{command}{"_"*(command in UNDERSCORES)}'
@@ -26,6 +29,8 @@ def to_python(instructions):
         for arg in args:
             if type(arg) is str:
                 new_args.append(repr(arg))
+            elif type(arg) is P:
+                new_args.append(f'P.{arg.operator}({repr(arg.other)}, {repr(arg.value)})')
             elif type(arg) is list and not arg:
                 new_args.append('[]')
             else:
