@@ -12,13 +12,24 @@ def to_python(instructions):
 
         return '.'.join([to_python(i) for i in instructions])
 
+    if instructions==[]:
+        return '[]'
+
     command, args = instructions[0], instructions[1:]
     command = f'{command}{"_"*(command in UNDERSCORES)}'
     if command == 'V':
         command = 'g.V'
 
+
     if type(args) is not str:
-        args = [repr(arg) if type(arg) is str else f'x.{to_python(arg)}' for arg in args]
-        args = ',\n'.join(args)
+        new_args=[]
+        for arg in args:
+            if type(arg) is str:
+                new_args.append(repr(arg))
+            elif type(arg) is list and not arg:
+                new_args.append('[]')
+            else:
+                new_args.append(f'x.{to_python(arg)}')
+        args = ',\n'.join(new_args)
         args = textwrap.indent(args, '    ')
     return f'{command}(\n{args}\n)' if args else f'{command}()'

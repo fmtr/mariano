@@ -54,7 +54,7 @@ v = g.V().match(
     ).as_('p'),
     x.as_('root').out('dep').coalesce(
         x.union(
-            x.has('lemma', 'mary').where(
+            x.has('lemma', 'jane').where(
                 x.and_(
                     x.out('dep').has('lemma', 'plump').store('pl_alt'),
                     x.out('dep').has('lemma', 'plump').store('pl_alt'),
@@ -70,8 +70,8 @@ print(v.toList())
 # v = g.V().has('lemma', 'love').and_(
 #
 #     x.out('dep').has('lemma', 'peter').store('peter'),
-#     x.out('dep').has('lemma', 'mary').store('mary')
-# ).in_('dep').store('love').cap('love', 'peter', 'mary')
+#     x.out('dep').has('lemma', 'jane').store('jane')
+# ).in_('dep').store('love').cap('love', 'peter', 'jane')
 # print(v.toList())
 
 v = g.V().match(
@@ -80,7 +80,7 @@ v = g.V().match(
 
     x.as_('root').union(
         x.match(
-            x.as_('root').out('dep').has('lemma', 'mary').as_('m'),
+            x.as_('root').out('dep').has('lemma', 'jane').as_('m'),
             x.as_('root').match(
                 #x.as_('m2').identity(),
                 x.as_('m').out('dep').has('lemma', 'plump').as_('pl')
@@ -108,7 +108,7 @@ sent = list(doc.sents)[0]
 peter = search.Token.from_text('Peter', nlp, dep='nsubj')
 # peter.var='v0'
 mary = search.Token.from_text('Mary', nlp, dep='dobj')
-# mary.var='v2'
+# jane.var='v2'
 loved = search.Token.from_text('loved', nlp)
 # loved.var='v1'
 
