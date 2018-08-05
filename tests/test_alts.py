@@ -57,8 +57,6 @@ def test_tokens_basic():
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
-
-
     query = jane
     expected = ['Jane']
     actual = query.get_results_test(g)
@@ -86,8 +84,6 @@ def test_tokens_specific():
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
-
-
     query = search.Token(dep='amod')
     expected = ['thin', 'hot']
     actual = query.get_results_test(g)
@@ -101,7 +97,11 @@ def test_tokens_specific():
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
-    query = search.Token(lemma={'peter','jane'}, dep={'nsubj','dobj'})
+    query = search.Token(
+        lemma={'peter', 'jane'}, dep={'nsubj', 'dobj'}, orth={'Peter', 'Jane'},
+        pos={'NOUN', 'PROPN'}, tag=['NNP', 'NNP']
+    )
+    #query.print(g)
     expected = ['Peter', 'Peter', 'Jane', 'Peter']
     actual = query.get_results_test(g)
     compare_results(expected, actual)

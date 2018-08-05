@@ -51,20 +51,24 @@ class Element:
         for child in self.children:
             yield from child.get_subtree()
 
+    def get_vertex_alt(self, value):
+
+        if type(value) in {str, int, float, P}:
+            return value
+        else:
+            if len(value) == 1:
+                return value[0]
+            else:
+                return P.within(*value)
+
     def get_vertex_properties(self, stem):
 
-        as_dict=attr.asdict(self)
-        keys='orth', 'lemma', 'tag', 'pos', 'dep'
-        as_dict= {k: v for k,v in as_dict.items() if v and k in keys}
-        for k,v in as_dict.items():
-            if type(v) is not str:
-                if len(v)==1:
-                    v=v[0]
-                else:
-                    v=P.within(*v)
-
-
-            stem=stem.has(k,v)
+        as_dict = attr.asdict(self)
+        keys = 'orth', 'lemma', 'tag', 'pos', 'dep'
+        as_dict = {k: v for k, v in as_dict.items() if v and k in keys}
+        for k, v in as_dict.items():
+            v = self.get_vertex_alt(v)
+            stem = stem.has(k, v)
 
         return stem
 
@@ -73,7 +77,7 @@ class Element:
         if not root:
             stem = stem.out('dep')
 
-        parent=self.get_vertex_properties(stem).as_(self.var)
+        parent = self.get_vertex_properties(stem).as_(self.var)
 
         for child in self.children:
             parent = child.get_subquery(parent)
@@ -121,7 +125,7 @@ class Element:
             for result in results
         ]
 
-    def print(self,g, stream=print):
+    def print(self, g, stream=print):
         stream(to_python(self.get_query(g)))
 
     @property
@@ -137,7 +141,7 @@ class Element:
 class Token(Element):
     pos = attr.ib(default=None)
     tag = attr.ib(default=None)
-    #lemma = attr.ib(factory=set, converter=lambda s: {s} if type(s) is not set else s)
+    # lemma = attr.ib(factory=set, converter=lambda s: {s} if type(s) is not set else s)
     lemma = attr.ib(default=None)
 
     orth = attr.ib(default=None)
@@ -148,15 +152,24 @@ class Token(Element):
     lefts = attr.ib(factory=list)
     rights = attr.ib(factory=list)
 
+    orth_phrase = attr.ib(default=None)
+    orth_phrase_len = attr.ib(default=None)
+    start = attr.ib(default=None)
+    end = attr.ib(default=None)
+    index_from = attr.ib(default=None)
+
     def __attrs_post_init__(self):
 
         if not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
 
-        self.children = self.lefts + self.rights
-        self.subtree = list(self.get_subtree())
+        self.children = sorted(self.lefts + self.rights,key=lambda c: c.index_w)
+        self.subtree = sorted(self.get_subtree(),key=lambda c: c.index_w)
 
-        self.orth_phrase = ''.join(child.text_with_ws for child in self.subtree).strip()
+        self.orth_phrase = ''.join(
+            child.text_with_ws for child in self.subtree
+        ).strip()
+
         self.orth_phrase_len = len(self.orth_phrase),
         self.start = self.index_c,
         self.end = self.index_c + len(self.orth or ''),
