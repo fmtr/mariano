@@ -57,6 +57,8 @@ def test_tokens_basic():
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
+    query.print(g)
+
     query = jane
     expected = ['Jane']
     actual = query.get_results_test(g)
@@ -107,6 +109,55 @@ def test_tokens_specific():
     compare_results(expected, actual)
 
 
+def test_results_not_token():
+    query = search.Not(children=[peter])
+
+    expected = [
+        {'Not(peter)': '.', 'peter': ''}, {'Not(peter)': 'Mike', 'peter': ''},
+        {'Not(peter)': None, 'peter': ''}, {'Not(peter)': 'Amanda', 'peter': ''},
+        {'Not(peter)': 'hates', 'peter': ''}, {'Not(peter)': 'Phil', 'peter': ''},
+        {'Not(peter)': '.', 'peter': ''}, {'Not(peter)': 'London', 'peter': ''},
+        {'Not(peter)': None, 'peter': ''}, {'Not(peter)': 'loves', 'peter': ''},
+        {'Not(peter)': 'grim', 'peter': ''}, {'Not(peter)': '.', 'peter': ''},
+        {'Not(peter)': 'football', 'peter': ''}, {'Not(peter)': '.', 'peter': ''},
+        {'Not(peter)': None, 'peter': ''}, {'Not(peter)': 'loves', 'peter': ''},
+        {'Not(peter)': 'Jane', 'peter': ''}, {'Not(peter)': 'thin', 'peter': ''},
+        {'Not(peter)': '.', 'peter': ''}, {'Not(peter)': 'loves', 'peter': ''},
+        {'Not(peter)': None, 'peter': ''}, {'Not(peter)': 'curry', 'peter': ''},
+        {'Not(peter)': 'hot', 'peter': ''}, {'Not(peter)': None, 'peter': ''},
+        {'Not(peter)': 'loved', 'peter': ''}, {'Not(peter)': None, 'peter': ''}
+    ]
+
+    actual = query.get_results_test(g)
+    print(actual)
+    compare_results(expected, actual)
+
+
+def test_results_not_union():
+    union = search.Union(children=[peter, jane, amanda, curry])
+    query = search.Not(children=[union])
+
+    expected = [{'Not(peter_jane_amanda_curry)': 'thin'}, {'Not(peter_jane_amanda_curry)': '.'},
+                {'Not(peter_jane_amanda_curry)': 'loves'}, {'Not(peter_jane_amanda_curry)': None},
+                {'Not(peter_jane_amanda_curry)': 'hot'}, {'Not(peter_jane_amanda_curry)': None},
+                {'Not(peter_jane_amanda_curry)': 'loved'}, {'Not(peter_jane_amanda_curry)': None},
+                {'Not(peter_jane_amanda_curry)': '.'}, {'Not(peter_jane_amanda_curry)': 'Mike'},
+                {'Not(peter_jane_amanda_curry)': None}, {'Not(peter_jane_amanda_curry)': 'hates'},
+                {'Not(peter_jane_amanda_curry)': 'Phil'}, {'Not(peter_jane_amanda_curry)': '.'},
+                {'Not(peter_jane_amanda_curry)': 'London'}, {'Not(peter_jane_amanda_curry)': None},
+                {'Not(peter_jane_amanda_curry)': 'loves'}, {'Not(peter_jane_amanda_curry)': 'grim'},
+                {'Not(peter_jane_amanda_curry)': '.'}, {'Not(peter_jane_amanda_curry)': 'football'},
+                {'Not(peter_jane_amanda_curry)': '.'}, {'Not(peter_jane_amanda_curry)': None},
+                {'Not(peter_jane_amanda_curry)': 'loves'}]
+
+    actual = query.get_results_test(g)
+    keys = set(actual[0].keys()) - {'Not(peter_jane_amanda_curry)'}
+    for a in actual:
+        for k in keys:
+            a.pop(k)
+    compare_results(expected, actual)
+
+
 def test_results_union():
     union = search.Union(children=[peter, jane])
     query = search.Token(children=[union])
@@ -134,6 +185,7 @@ def test_root_alt():
 
     actual = query.get_results_test(g)
     compare_results(expected, actual)
+
 
 def test_root_union():
     query = search.Union(children=[peter, jane])

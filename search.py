@@ -118,6 +118,27 @@ class Element:
         if results and type(results[0]) is Vertex:
             return [g.V(v).valueMap().toList()[0].get('orth', [None])[0] for v in results]
 
+
+        results_test=[]
+
+        for result in results:
+            result_test={}
+
+            for k,v in result.items():
+                k=k.rsplit('_', 1)[0]
+                if v:
+                    vms=g.V(v).valueMap().toList()
+                    orth=vms[0].get('orth',[None])[0]
+                else:
+                    orth=''
+                result_test[k]=orth
+            results_test.append(result_test)
+
+        return results_test
+
+
+
+
         return [
 
             {
@@ -168,9 +189,9 @@ class Token(Element):
         if not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
 
-        if self.lefts+self.rights and not self.children:
-            self.children = sorted(self.lefts + self.rights,key=lambda c: c.index_w)
-        self.subtree = sorted(self.get_subtree(),key=lambda c: c.index_w)
+        if self.lefts + self.rights and not self.children:
+            self.children = sorted(self.lefts + self.rights, key=lambda c: c.index_w)
+        self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_w)
 
         self.orth_phrase = ''.join(
             child.text_with_ws for child in self.subtree
@@ -298,40 +319,49 @@ class Document:
 
 
 @attr.s
-class Union(Token):
-    root = True
-    operator = 'union'
-    #children = attr.ib()
+class Container(Token):
+    _operator = 'union'
 
-    # def __attrs_post_init__(self):
-    #
-    #     self.subtree = list(self.get_subtree())
+    # @property
+    # def var_prefix(self):
+    #     children= '_'.join(c.var_prefix for c in self.children)
+    #     return f'{type(self).__name__}({children})'
 
     @property
     def var_prefix(self):
         return '_'.join(c.var_prefix for c in self.children)
 
+    def get_operator(self, stem):
+        return getattr(stem, self._operator)
     def get_subquery(self, stem, root=False):
-
-        if not self.root:
-            stem.out('dep')
-
         children = [child.get_subquery(x, root=root) for child in self.children]
-        parent = getattr(stem, self.operator)(*children).as_(self.var)
+        parent = self.get_operator(stem)(*children).as_(self.var)
 
         return parent.select(self.var)
 
+@attr.s
+class Not(Container):
+    _operator = 'not_'
+
+    @property
+    def var_prefix(self):
+        children= '_'.join(c.var_prefix for c in self.children)
+        return f'{type(self).__name__}({children})'
+
+
+@attr.s
+class Union(Container):
+    _operator = 'union'
+
+
+
 
 class Alternative(Union):
-    operator = 'coalesce'
 
     def get_subquery(self, stem, root=False):
 
-        if not self.root:
-            stem.out('dep')
-
         for child in self.children:
-            stem.optional(child.get_subquery(x,root=root).in_('dep'))
+            stem.optional(child.get_subquery(x, root=root).in_('dep'))
 
         fail = x.select('!')
 
