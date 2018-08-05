@@ -4,6 +4,7 @@ from gremlin_python.structure.graph import Vertex
 from copy import deepcopy
 import hashlib
 
+
 def copy_traversal(t):
     if t == x:
         return t
@@ -46,16 +47,24 @@ class Element:
 
         yield self
         for child in self.children:
-            # yield child
             yield from child.get_subtree()
 
+    def get_vertex_properties(self, stem):
+
+        as_dict=attr.asdict(self)
+        keys='orth', 'lemma', 'tag', 'pos', 'dep'
+        as_dict= {k: v for k,v in as_dict.items() if v and k in keys}
+        for k,v in as_dict.items():
+            stem=stem.has(k,v)
+
+        return stem
 
     def get_subquery(self, stem, root=False):
 
         if not root:
             stem = stem.out('dep')
 
-        parent = stem.has('lemma', self.lemma).as_(self.var)
+        parent=self.get_vertex_properties(stem).as_(self.var)
 
         for child in self.children:
             parent = child.get_subquery(parent)
@@ -76,11 +85,10 @@ class Element:
 
         for var in vars:
             parent = filter_section.choose(x.select(var), x.select(var),
-                                           x.constant([]).as_(var).select(self.var))
+                                           x.constant([]).as_(var))
         parent = parent.select(*vars)
 
         return parent
-        return self.get_query_projection(filter_section)
 
     def get_results(self, g):
 
@@ -93,29 +101,20 @@ class Element:
         if results and type(results[0]) is Vertex:
             return [g.V(v).valueMap().toList()[0].get('orth', [None])[0] for v in results]
 
-
         return [
 
-                {
-                    k.rsplit('_', 1)[0]: g.V(v).valueMap().toList()[0].get('orth', [None])[0]
-                    if type(v) is Vertex else ''
-                    for k, v in result.items()
-                }
+            {
+                k.rsplit('_', 1)[0]: g.V(v).valueMap().toList()[0].get('orth', [None])[0]
+                if type(v) is Vertex else ''
+                for k, v in result.items()
+            }
 
             for result in results
         ]
 
-    def get_query_projection(self, stem):
-
-        bys = self.get_match_has_all(x)
-        for by in bys:
-            stem.by(by)
-
-        return stem
-
     @property
     def var_prefix(self):
-        return self.orth or self.lemma or self.tag or self.pos or f'*{type(self).__name__}*'
+        return self.orth or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
 
     @property
     def var(self):

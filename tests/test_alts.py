@@ -19,6 +19,7 @@ Mike loved Amanda.
 Peter loves football.
 Peter loves thin Jane.
 Peter loves hot curry.
+Phil hates London.
 """.strip().splitlines()
 document = ' '.join(document)
 
@@ -48,6 +49,7 @@ def compare_results(e, a):
 
     assert len(e) == len(a)
 
+
 def test_tokens_basic():
     query = peter
     expected = ['Peter', 'Peter', 'Peter']
@@ -59,12 +61,40 @@ def test_tokens_basic():
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
+
 def test_tokens_specific():
     query = search.Token(lemma='love')
     expected = ['loves', 'loves', 'loved', 'loves']
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
+    query = search.Token(lemma='love', orth='loved')
+    expected = ['loved']
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+    query = search.Token(lemma='love', tag='VBZ')
+    expected = ['loves', 'loves', 'loves']
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+    query = search.Token(pos='VERB')
+    expected = ['loves', 'loves', 'hates', 'loved', 'loves']
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+    query = search.Token(dep='amod')
+    expected = ['thin', 'hot']
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+    amod_parent = search.Token(lefts=[search.Token(dep='amod')])
+    query = search.Token(pos='VERB', rights=[amod_parent])
+    print(to_python(query.get_query(g)))
+    expected = [{'*Token*': 'Jane', 'VERB': 'loves', 'amod': 'thin'},
+                {'*Token*': 'curry', 'VERB': 'loves', 'amod': 'hot'}]
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
 
 
 def test_results_union():
@@ -146,4 +176,3 @@ def test_results_nested_alt_union():
 
     actual = query.get_results_test(g)
     compare_results(exprected, actual)
-
