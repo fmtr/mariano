@@ -114,7 +114,7 @@ loved = search.Token.from_text('loved', nlp)
 
 loved.append(peter, mary)
 # loved.subtree_vars=[c.var for c in loved.children]
-loved_st = list(loved.subtree)
+loved_st = list(loved.get_subtree)
 query_n = loved.get_query(g)
 print(query)
 print(query_n)

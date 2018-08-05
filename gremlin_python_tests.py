@@ -123,7 +123,7 @@ def to_graph(token):
         lemma=token.lemma_,
         orth=token.orth_,
         dep=token.dep_,
-        orth_phrase=''.join(child.text_with_ws for child in token.subtree).strip()
+        orth_phrase=''.join(child.text_with_ws for child in token.get_subtree).strip()
     )
 
     token_data = make_vector(token)
@@ -204,8 +204,8 @@ def build_trav(token, root=True):
 
 search_term = get_search_term('Peter loves Jane')
 trav = build_trav(search_term)
-var_names = [f'v{child.i}' for child in search_term.subtree if child.dep_ != 'ROOT'] + ['root']
-var_names += [f'v{child.i}.vector' for child in search_term.subtree if child.dep_ != 'ROOT'] + ['root.vector']
+var_names = [f'v{child.i}' for child in search_term.get_subtree if child.dep_ != 'ROOT'] + ['root']
+var_names += [f'v{child.i}.vector' for child in search_term.get_subtree if child.dep_ != 'ROOT'] + ['root.vector']
 
 results = trav.select(*var_names).toList()
 

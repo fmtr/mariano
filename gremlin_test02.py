@@ -49,7 +49,7 @@ def to_graph(token):
         lemma=token.lemma_,
         orth=token.orth_,
         dep=token.dep_,
-        orth_phrase=''.join(child.text_with_ws for child in token.subtree).strip(),
+        orth_phrase=''.join(child.text_with_ws for child in token.get_subtree).strip(),
         start=token.idx,
         end=token.idx+len(token.orth_),
         index=token.i,
@@ -116,7 +116,7 @@ def get_lookahead(token,prefix_out=False):
 def build_full_trav(token):
     root = token.dep_ == 'ROOT'
     var_name = 'root' if root else f'v{token.i}'
-    var_names = [f'v{child.i}' for child in token.subtree if child.dep_ != 'ROOT'] + ['root']
+    var_names = [f'v{child.i}' for child in token.get_subtree if child.dep_ != 'ROOT'] + ['root']
 
     children = [
         get_lookahead(child) for child in token.children
@@ -197,7 +197,7 @@ import numpy as np
 
 search_term_vecs=[]
 found_term_vecs=[]
-for child in search_term.subtree:
+for child in search_term.get_subtree:
     found_word_list=results[0][f'v{child.i}' if child.dep_!="ROOT" else "root"]
     lemmas=[found_word['lemma'][0] for found_word in found_word_list ]
     vector=np.asarray([nlp.vocab[word].vector for word in lemmas]).mean(axis=0)
@@ -218,4 +218,4 @@ ftvf=found_term_vecs.flatten()
 sim=np.dot(stvf, ftvf) / (np.linalg.norm(stvf) * np.linalg.norm(ftvf))
 print(sim)
 
-#pairs=g.V().out('dep').property('index').as_('a').repeat(x.out('dep')).emit().property('index').as_('b').valueMap().select('a','b').toList()
+#pairs=g.V().out('dep').property('index_w').as_('a').repeat(x.out('dep')).emit().property('index_w').as_('b').valueMap().select('a','b').toList()

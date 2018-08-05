@@ -1,8 +1,8 @@
 import attr
 from gremlin_python.process.graph_traversal import __ as x, GraphTraversal
+from gremlin_python.structure.graph import Vertex
 from copy import deepcopy
 import hashlib
-
 
 def copy_traversal(t):
     if t == x:
@@ -42,17 +42,16 @@ def make_dep(g, parent, dep, child, **kwargs):
 @attr.s
 class Element:
 
-    @property
-    def subtree(self):
+    def get_subtree(self):
 
         yield self
         for child in self.children:
             # yield child
-            yield from child.subtree
+            yield from child.get_subtree()
 
     def set_subtree_vars(self):
 
-        children_flat = list(self.subtree)
+        children_flat = list(self.get_subtree)
         # self.subtree_vars=[f'v{i}_{c.lemma}' for i,c in enumerate(children_flat,start=1)]
         # for sv,child in zip(self.subtree_vars,children_flat):
         #     child.var=sv
@@ -98,10 +97,8 @@ class Element:
 
     def get_query(self, g):
 
-        subtree = list(self.subtree)
-
         vars = []
-        for child in subtree:
+        for child in self.subtree:
             vars += [
                 child.var,
                 # child.var+'_desc'
@@ -125,9 +122,13 @@ class Element:
 
         results = self.get_results(g)
         return [
-            {
-                k.rsplit('_',1)[0]:g.V(v).valueMap().toList()[0].get('orth',[None])[0]
-                for k, v in result.items()}
+
+                {
+                    k.rsplit('_', 1)[0]: g.V(v).valueMap().toList()[0].get('orth', [None])[0]
+                    if type(v) is Vertex else ''
+                    for k, v in result.items()
+                }
+
             for result in results
         ]
 
@@ -141,7 +142,7 @@ class Element:
 
     @property
     def var_prefix(self):
-        return self.lemma
+        return self.orth or self.lemma or self.tag or self.pos or f'*{type(self).__name__}*'
 
     @property
     def var(self):
@@ -150,20 +151,30 @@ class Element:
 
 @attr.s
 class Token(Element):
-    pos = attr.ib()
-    lemma = attr.ib()
-    orth = attr.ib()
-    dep = attr.ib()
-    orth_phrase = attr.ib()
-    orth_phrase_len = attr.ib()
-    start = attr.ib()
-    end = attr.ib()
-    index = attr.ib()
-    index_from = attr.ib()
-    lefts = attr.ib()
-    rights = attr.ib()
-    children = attr.ib()
-    subtree_vars = attr.ib()
+    pos = attr.ib(default=None)
+    tag = attr.ib(default=None)
+    lemma = attr.ib(default=None)
+    orth = attr.ib(default=None)
+    text_with_ws = attr.ib(default=None)
+    dep = attr.ib(default=None)
+    index_c = attr.ib(default=0)
+    index_w = attr.ib(default=0)
+    lefts = attr.ib(factory=list)
+    rights = attr.ib(factory=list)
+
+    def __attrs_post_init__(self):
+
+        if not self.text_with_ws:
+            self.text_with_ws = f'{self.orth} '
+
+        self.children = self.lefts + self.rights
+        self.subtree = list(self.get_subtree())
+
+        self.orth_phrase = ''.join(child.text_with_ws for child in self.subtree).strip()
+        self.orth_phrase_len = len(self.orth_phrase),
+        self.start = self.index_c,
+        self.end = self.index_c + len(self.orth or ''),
+        self.index_from = self.index_w - 1,
 
     def to_graph(self, g):
         props = {k: v for k, v in attr.asdict(self).items() if
@@ -178,7 +189,7 @@ class Token(Element):
         vertex_children = {}
         for lat, child in children_lat:
             vertex_child = child.to_graph(g)
-            vertex_children[child.index] = vertex_child
+            vertex_children[child.index_w] = vertex_child
             dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=lat)
 
         # for i1, v1 in vertex_children.items():
@@ -205,22 +216,17 @@ class Token(Element):
     @classmethod
     def from_spacy(cls, token):
 
-        orth_phrase = ''.join(child.text_with_ws for child in token.subtree).strip()
         return cls(
             pos=token.pos_,
+            tag=token.tag_,
             lemma=token.lemma_,
             orth=token.orth_,
+            text_with_ws=token.text_with_ws,
             dep=token.dep_,
-            orth_phrase=orth_phrase,
-            orth_phrase_len=len(orth_phrase),
-            start=token.idx,
-            end=token.idx + len(token.orth_),
-            index=token.i,
-            index_from=token.i - 1,
+            index_c=token.idx,
+            index_w=token.i,
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
-            children=[cls.from_spacy(c) for c in token.children],
-            subtree_vars=[f'v{c.i}' for c in token.subtree]
         )
 
 
@@ -291,6 +297,10 @@ class Union(Element):
     root = True
     operator = 'union'
     children = attr.ib()
+
+    def __attrs_post_init__(self):
+
+        self.subtree = list(self.get_subtree())
 
     @property
     def var_prefix(self):

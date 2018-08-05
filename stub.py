@@ -17,7 +17,7 @@ search_term=get_search_term('saw')
 results=[]
 for doc in docs:
     for sent in doc.sents:
-        for token in sent.root.subtree:
+        for token in sent.root.get_subtree:
             if token.lemma_==search_term.lemma_:
                 results.append(token)
 
@@ -47,7 +47,7 @@ def get_root(doc):
     return list(doc.sents)[0].root
 
 def get_mean_vector(token):
-    token_children = [tc for tc in token.subtree if tc.pos_ not in skip_tags]
+    token_children = [tc for tc in token.get_subtree if tc.pos_ not in skip_tags]
     mean_vector=[token.vector]+[tc.vector for tc in token_children]
     mean_vector=np.asarray(mean_vector)
     subtree_vector=mean_vector.mean(axis=0)
@@ -89,8 +89,8 @@ def matches(a,b):
     a_children = [tc for tc in a.children if tc.pos_ not in skip_tags]
     b_children = [tc for tc in b.children if tc.pos_ not in skip_tags]
 
-    len_a=len(list(a.subtree))
-    len_b=len(list(b.subtree))
+    len_a=len(list(a.get_subtree))
+    len_b=len(list(b.get_subtree))
 
     len_pen=1-(abs(len_a-len_b)/max({len_a,len_b}))
     len_pen=0.5+(len_pen*0.5)
@@ -115,10 +115,10 @@ for doc in docs:
 
     for sent in doc.sents:
 
-        for token in sent.root.subtree:
+        for token in sent.root.get_subtree:
             score=matches(search_term,token)
             if score:
-                scores.append((score,token,' '.join(st.orth_ for st in token.subtree),sent,doc))
+                scores.append((score, token,' '.join(st.orth_ for st in token.get_subtree), sent, doc))
 
     scores=sorted(scores,reverse=True)
 
