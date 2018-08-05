@@ -44,8 +44,8 @@ def compare_results(e, a):
 
     for result in e:
         assert result in a
-        
-    assert len(e)==len(a)
+
+    assert len(e) == len(a)
 
 
 def test_results_union():
@@ -57,10 +57,21 @@ def test_results_union():
                 {'peter_jane': 'Jane', 'peter': '', 'jane': 'Jane'}]
 
     actual = query.get_results_test(g)
-    compare_results(expected,actual)
+    compare_results(expected, actual)
 
 
-def test_results_format():
+def test_results_alt():
+    query = search.Alternative([peter, jane])
+
+    expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
+                {'jane': 'Jane', 'peter': 'Peter', 'peter_jane': 'Peter'},
+                {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'}]
+
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+
+def test_results_nested_alt_union():
     query = search.Alternative([jane, search.Union([curry, football, peter])])
 
     exprected = [
