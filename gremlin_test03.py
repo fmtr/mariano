@@ -96,7 +96,7 @@ v = g.V().match(
 print(v.toList())
 
 query = search_token.get_query(g)
-cqueries = search_token.get_match_as_subquery('root')
+cqueries = search_token.get_subquery('root')
 print(query.toList())
 print(get_sim(nlp.vocab['hates'].vector, nlp.vocab['loved'].vector))
 

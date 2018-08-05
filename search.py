@@ -49,48 +49,16 @@ class Element:
             # yield child
             yield from child.get_subtree()
 
-    def set_subtree_vars(self):
 
-        children_flat = list(self.get_subtree)
-        # self.subtree_vars=[f'v{i}_{c.lemma}' for i,c in enumerate(children_flat,start=1)]
-        # for sv,child in zip(self.subtree_vars,children_flat):
-        #     child.var=sv
+    def get_subquery(self, stem, root=False):
 
-    def append(self, *children):
-
-        self.children += children
-        self.set_subtree_vars()
-
-    def get_match_has(self, stem=x):
-
-        return stem.has('lemma', self.lemma)
-
-    def get_match_has_all(self, stem):
-
-        if not self.root:
-            stem = stem.out('dep')
-
-        parent = self.get_match_has(stem)
-        hass = [
-            parent
-            # copy_traversal(parent).repeat(x.out('dep')).emit().fold()
-        ]
-        for child in self.children:
-            child_hma = child.get_match_has_all(stem=x)
-            child_hma = [join_traversal(parent, hm) for hm in child_hma]
-            hass += child_hma
-
-        return hass
-
-    def get_match_as_subquery(self, stem):
-
-        if not self.root:
+        if not root:
             stem = stem.out('dep')
 
         parent = stem.has('lemma', self.lemma).as_(self.var)
 
         for child in self.children:
-            parent = child.get_match_as_subquery(parent)
+            parent = child.get_subquery(parent)
             parent = parent.in_('dep')
 
         return parent
@@ -104,7 +72,7 @@ class Element:
                 # child.var+'_desc'
             ]
 
-        filter_section = self.get_match_as_subquery(g.V())
+        filter_section = self.get_subquery(g.V(), root=True)
 
         for var in vars:
             parent = filter_section.choose(x.select(var), x.select(var),
@@ -121,6 +89,11 @@ class Element:
     def get_results_test(self, g):
 
         results = self.get_results(g)
+
+        if results and type(results[0]) is Vertex:
+            return [g.V(v).valueMap().toList()[0].get('orth', [None])[0] for v in results]
+
+
         return [
 
                 {
@@ -306,12 +279,12 @@ class Union(Element):
     def var_prefix(self):
         return '_'.join(c.var_prefix for c in self.children)
 
-    def get_match_as_subquery(self, stem):
+    def get_subquery(self, stem, root=False):
 
         if not self.root:
             stem.out('dep')
 
-        children = [child.get_match_as_subquery(x) for child in self.children]
+        children = [child.get_subquery(x) for child in self.children]
         parent = getattr(stem, self.operator)(*children).as_(self.var)
 
         return parent.select(self.var)
@@ -320,13 +293,13 @@ class Union(Element):
 class Alternative(Union):
     operator = 'coalesce'
 
-    def get_match_as_subquery(self, stem):
+    def get_subquery(self, stem, root=False):
 
         if not self.root:
             stem.out('dep')
 
         for child in self.children:
-            stem.optional(child.get_match_as_subquery(x).in_('dep'))
+            stem.optional(child.get_subquery(x).in_('dep'))
 
         fail = x.select('!')
 

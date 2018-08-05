@@ -15,7 +15,7 @@ nlp = spacy.load('en_core_web_sm')
 # I hope that a study of very long sentences will arm you with strategies that are almost as diverse as the sentences themselves, such as: starting each clause with the same word, tilting with dependent clauses toward a revelation at the end, padding with parentheticals, showing great latitude toward standard punctuation, rabbit-trailing away from the initial subject, encapsulating an entire life, and lastly, as this sentence is, celebrating the list.
 # Safaa Boular, 18, of Vauxhall, London, was convicted of preparing terrorism acts at home after failing to travel to Syria to join Islamic State militants.
 document = """
-Mike loves Amanda.
+Mike loved Amanda.
 Peter loves football.
 Peter loves thin Jane.
 Peter loves hot curry.
@@ -30,6 +30,7 @@ doc = nlp(document)
 search.Document.from_spacy(doc).to_graph(g)
 
 peter = search.Token(lemma='peter', dep='nsubj')
+mike = search.Token(lemma='mike', dep='nsubj')
 jane = search.Token(lemma='jane', dep='dobj')
 amanda = search.Token(lemma='amanda', dep='dobj')
 football = search.Token(lemma='football', dep='dobj')
@@ -46,6 +47,24 @@ def compare_results(e, a):
         assert result in a
 
     assert len(e) == len(a)
+
+def test_tokens_basic():
+    query = peter
+    expected = ['Peter', 'Peter', 'Peter']
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+    query = jane
+    expected = ['Jane']
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+def test_tokens_specific():
+    query = search.Token(lemma='love')
+    expected = ['loves', 'loves', 'loved', 'loves']
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
 
 
 def test_results_union():
@@ -66,6 +85,29 @@ def test_results_alt():
     expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': 'Jane', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'}]
+
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+
+def test_results_alt_of_more_than_two():
+    query = search.Alternative([amanda, mike, peter, football])
+
+    expected = [
+        {
+            'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '',
+            'peter': 'Peter', 'football': ''
+        }, {
+            'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '',
+            'peter': 'Peter', 'football': ''
+        }, {
+            'amanda_mike_peter_football': 'Amanda', 'amanda': 'Amanda', 'mike': 'Mike',
+            'peter': '', 'football': ''
+        }, {
+            'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '',
+            'peter': 'Peter', 'football': 'football'
+        }
+    ]
 
     actual = query.get_results_test(g)
     compare_results(expected, actual)
@@ -104,3 +146,4 @@ def test_results_nested_alt_union():
 
     actual = query.get_results_test(g)
     compare_results(exprected, actual)
+
