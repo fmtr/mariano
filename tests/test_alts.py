@@ -101,14 +101,15 @@ def test_tokens_specific():
         lemma={'peter', 'jane'}, dep={'nsubj', 'dobj'}, orth={'Peter', 'Jane'},
         pos={'NOUN', 'PROPN'}, tag=['NNP', 'NNP']
     )
-    #query.print(g)
+    # query.print(g)
     expected = ['Peter', 'Peter', 'Jane', 'Peter']
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
 
 def test_results_union():
-    query = search.Union([peter, jane])
+    union = search.Union(children=[peter, jane])
+    query = search.Token(children=[union])
 
     expected = [{'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
                 {'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
@@ -116,22 +117,54 @@ def test_results_union():
                 {'peter_jane': 'Jane', 'peter': '', 'jane': 'Jane'}]
 
     actual = query.get_results_test(g)
+
+    for a in actual:
+        a.pop('*Token*')
+
+    compare_results(expected, actual)
+
+
+def test_root_alt():
+    query = search.Alternative(children=[peter, jane])
+
+    expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
+                {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
+                {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
+                {'jane': 'Jane', 'peter': '', 'peter_jane': 'Jane'}]
+
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+def test_root_union():
+    query = search.Union(children=[peter, jane])
+    query.print(g)
+    expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
+                {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
+                {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
+                {'jane': 'Jane', 'peter': '', 'peter_jane': 'Jane'}]
+
+    actual = query.get_results_test(g)
     compare_results(expected, actual)
 
 
 def test_results_alt():
-    query = search.Alternative([peter, jane])
+    union = search.Alternative(children=[peter, jane])
+    query = search.Token(children=[union])
 
     expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': 'Jane', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'}]
 
     actual = query.get_results_test(g)
+    for a in actual:
+        a.pop('*Token*')
+
     compare_results(expected, actual)
 
 
 def test_results_alt_of_more_than_two():
-    query = search.Alternative([amanda, mike, peter, football])
+    union = search.Alternative(children=[amanda, mike, peter, football])
+    query = search.Token(children=[union])
 
     expected = [
         {
@@ -150,11 +183,15 @@ def test_results_alt_of_more_than_two():
     ]
 
     actual = query.get_results_test(g)
+    for a in actual:
+        a.pop('*Token*')
+
     compare_results(expected, actual)
 
 
 def test_results_nested_alt_union():
-    query = search.Alternative([jane, search.Union([curry, football, peter])])
+    union = search.Alternative(children=[jane, search.Union(children=[curry, football, peter])])
+    query = search.Token(children=[union])
 
     exprected = [
         {
@@ -185,4 +222,7 @@ def test_results_nested_alt_union():
     ]
 
     actual = query.get_results_test(g)
+    for a in actual:
+        a.pop('*Token*')
+
     compare_results(exprected, actual)

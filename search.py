@@ -85,6 +85,10 @@ class Element:
 
         return parent
 
+    def get_query_stem(self, g):
+
+        return g.V()
+
     def get_query(self, g):
 
         vars = []
@@ -94,7 +98,7 @@ class Element:
                 # child.var+'_desc'
             ]
 
-        filter_section = self.get_subquery(g.V(), root=True)
+        filter_section = self.get_subquery(self.get_query_stem(g), root=True)
 
         for var in vars:
             parent = filter_section.choose(x.select(var), x.select(var),
@@ -151,6 +155,7 @@ class Token(Element):
     index_w = attr.ib(default=0)
     lefts = attr.ib(factory=list)
     rights = attr.ib(factory=list)
+    children = attr.ib(factory=list)
 
     orth_phrase = attr.ib(default=None)
     orth_phrase_len = attr.ib(default=None)
@@ -163,7 +168,8 @@ class Token(Element):
         if not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
 
-        self.children = sorted(self.lefts + self.rights,key=lambda c: c.index_w)
+        if self.lefts+self.rights and not self.children:
+            self.children = sorted(self.lefts + self.rights,key=lambda c: c.index_w)
         self.subtree = sorted(self.get_subtree(),key=lambda c: c.index_w)
 
         self.orth_phrase = ''.join(
@@ -292,14 +298,14 @@ class Document:
 
 
 @attr.s
-class Union(Element):
+class Union(Token):
     root = True
     operator = 'union'
-    children = attr.ib()
+    #children = attr.ib()
 
-    def __attrs_post_init__(self):
-
-        self.subtree = list(self.get_subtree())
+    # def __attrs_post_init__(self):
+    #
+    #     self.subtree = list(self.get_subtree())
 
     @property
     def var_prefix(self):
@@ -310,7 +316,7 @@ class Union(Element):
         if not self.root:
             stem.out('dep')
 
-        children = [child.get_subquery(x) for child in self.children]
+        children = [child.get_subquery(x, root=root) for child in self.children]
         parent = getattr(stem, self.operator)(*children).as_(self.var)
 
         return parent.select(self.var)
@@ -325,7 +331,7 @@ class Alternative(Union):
             stem.out('dep')
 
         for child in self.children:
-            stem.optional(child.get_subquery(x).in_('dep'))
+            stem.optional(child.get_subquery(x,root=root).in_('dep'))
 
         fail = x.select('!')
 

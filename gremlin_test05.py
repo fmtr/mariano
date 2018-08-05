@@ -41,28 +41,94 @@ def get_ids(verteces):
 
 
 
-result=g.V().has(
-    'tag',
-    'VBZ'
-).has(
-    'lemma',
-    {'love','hate'}
-).as_(
-    'love_a8c6f9d15d'
+result=g.V().optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'peter'
+    ).has(
+        'dep',
+        'nsubj'
+    ).as_(
+        'peter_be5073ade4'
+    ).in_(
+        'dep'
+    )
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'jane'
+    ).has(
+        'dep',
+        'dobj'
+    ).as_(
+        'jane_a991db56f7'
+    ).in_(
+        'dep'
+    )
 ).choose(
     x.select(
-        'love_a8c6f9d15d'
+        'peter_be5073ade4'
     ),
     x.select(
-        'love_a8c6f9d15d'
+        'peter_be5073ade4'
+    ),
+    x.choose(
+        x.select(
+            'jane_a991db56f7'
+        ),
+        x.select(
+            'jane_a991db56f7'
+        ),
+        x.select(
+            '!'
+        )
+    )
+).as_(
+    'peter_jane_ad9121dd50'
+).choose(
+    x.select(
+        'peter_jane_ad9121dd50'
+    ),
+    x.select(
+        'peter_jane_ad9121dd50'
     ),
     x.constant(
         []
     ).as_(
-        'love_a8c6f9d15d'
+        'peter_jane_ad9121dd50'
+    )
+).choose(
+    x.select(
+        'peter_be5073ade4'
+    ),
+    x.select(
+        'peter_be5073ade4'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_be5073ade4'
+    )
+).choose(
+    x.select(
+        'jane_a991db56f7'
+    ),
+    x.select(
+        'jane_a991db56f7'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'jane_a991db56f7'
     )
 ).select(
-    'love_a8c6f9d15d'
+    'peter_jane_ad9121dd50',
+    'peter_be5073ade4',
+    'jane_a991db56f7'
 ).toList()
 
 print(result)
