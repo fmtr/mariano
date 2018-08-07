@@ -72,16 +72,16 @@ class Element:
 
         return stem
 
-    def get_subquery(self, stem, root=False):
+    def get_subquery(self, stem, root=False, rel='dep'):
 
         if not root:
-            stem = stem.out('dep')
+            stem = stem.out(rel)
 
         parent = self.get_vertex_properties(stem).as_(self.var)
 
         for child in self.children:
-            parent = child.get_subquery(parent)
-            parent = parent.in_('dep')
+            parent = child.get_subquery(parent, rel=rel)
+            parent = parent.in_(rel)
 
         return parent
 
@@ -118,26 +118,22 @@ class Element:
         if results and type(results[0]) is Vertex:
             return [g.V(v).valueMap().toList()[0].get('orth', [None])[0] for v in results]
 
-
-        results_test=[]
+        results_test = []
 
         for result in results:
-            result_test={}
+            result_test = {}
 
-            for k,v in result.items():
-                k=k.rsplit('_', 1)[0]
+            for k, v in result.items():
+                k = k.rsplit('_', 1)[0]
                 if v:
-                    vms=g.V(v).valueMap().toList()
-                    orth=vms[0].get('orth',[None])[0]
+                    vms = g.V(v).valueMap().toList()
+                    orth = vms[0].get('orth', [None])[0]
                 else:
-                    orth=''
-                result_test[k]=orth
+                    orth = ''
+                result_test[k] = orth
             results_test.append(result_test)
 
         return results_test
-
-
-
 
         return [
 
@@ -218,10 +214,14 @@ class Token(Element):
             vertex_children[child.index_w] = vertex_child
             dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=lat)
 
-        # for i1, v1 in vertex_children.items():
-        #     for i2, v2 in vertex_children.items():
-        #         if i1 == i2 - 1:
-        #             make_dep(g, v1, 'seq', v2, lat=lat)
+        if self.root:
+            for ca in self.subtree:
+                for cb in self.subtree:
+                    if cb.index_w <= ca.index_w:
+                        continue
+                    if ca.index_w == cb.index_w - 1:
+                        print(ca.orth, ca.index_w, cb.orth, cb.index_w)
+                        make_dep(g, ca.vertex, 'seq', cb.vertex)
 
         return self.vertex
 
@@ -333,11 +333,13 @@ class Container(Token):
 
     def get_operator(self, stem):
         return getattr(stem, self._operator)
-    def get_subquery(self, stem, root=False):
-        children = [child.get_subquery(x, root=root) for child in self.children]
+
+    def get_subquery(self, stem, root=False, rel='dep'):
+        children = [child.get_subquery(x, root=root, rel=rel) for child in self.children]
         parent = self.get_operator(stem)(*children).as_(self.var)
 
         return parent.select(self.var)
+
 
 @attr.s
 class Not(Container):
@@ -345,7 +347,7 @@ class Not(Container):
 
     @property
     def var_prefix(self):
-        children= '_'.join(c.var_prefix for c in self.children)
+        children = '_'.join(c.var_prefix for c in self.children)
         return f'{type(self).__name__}({children})'
 
 
@@ -354,14 +356,12 @@ class Union(Container):
     _operator = 'union'
 
 
-
-
 class Alternative(Union):
 
-    def get_subquery(self, stem, root=False):
+    def get_subquery(self, stem, root=False, rel='dep'):
 
         for child in self.children:
-            stem.optional(child.get_subquery(x, root=root).in_('dep'))
+            stem.optional(child.get_subquery(x, root=root, rel=rel).in_(rel))
 
         fail = x.select('!')
 
@@ -379,20 +379,40 @@ class Alternative(Union):
 
         return stem.as_(self.var)
 
-        # query = g.V().has(
-        #     'lemma',
-        #     'love'
-        # ).as_('love') \
-        #     .optional(x.out('dep').has('lemma', 'peter').as_('peter')) \
-        #     .select('love') \
-        #     .optional(x.out('dep').has('lemma', 'curry').as_('jane')) \
-        #     .choose(
-        #         x.select('jane'), x.select('jane'),
-        #         x.choose(x.select('peter'), x.select('peter'), x.select('!'))
-        # ).as_('jane_peter') \
-        #
-        #
-        #     .choose(x.select('jane'), x.select('jane'), x.constant([]).as_('jane')) \
-        #     .choose(x.select('peter'), x.select('peter'), x.constant([]).as_('peter'))
-        # # select('love','football','jane','peter')
-        # results = query.select('love', 'jane', 'peter', 'jane_peter').toList()
+
+@attr.s
+class Phrase(Container):
+    head = attr.ib(default=None)
+
+    def get_head_index(self):
+
+        head_index = 0
+        for i, child in enumerate(self.children):
+            if child is self.head:
+                head_index = i
+
+        return head_index
+
+    def get_subquery(self, stem, root=False, rel='seq'):
+
+        if not root:
+            stem = stem.out(rel)
+
+        head_index = self.get_head_index()
+        head = self.children[head_index]
+
+        stem = head.get_vertex_properties(stem).as_(head.var)
+
+        lefts = self.children[:head_index][::-1]
+        if lefts:
+            for child in self.children[:head_index][::-1]:
+                stem = child.get_subquery(stem.in_('seq'), rel='seq', root=True)
+            stem = stem.select(head.var)
+
+        rights = self.children[head_index + 1:]
+        if rights:
+            for child in rights:
+                stem = child.get_subquery(stem.out('seq'), rel='seq', root=True)
+            stem = stem.select(head.var)
+
+        return stem.as_(self.var)

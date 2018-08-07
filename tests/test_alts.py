@@ -1,3 +1,4 @@
+from graph import g, nlp
 import spacy
 from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
 from gremlin_python.process.graph_traversal import __ as x
@@ -9,30 +10,11 @@ from itertools import zip_longest
 
 import search
 
-# load_statics(globals())
-nlp = spacy.load('en_core_web_sm')
-
-# I hope that a study of very long sentences will arm you with strategies that are almost as diverse as the sentences themselves, such as: starting each clause with the same word, tilting with dependent clauses toward a revelation at the end, padding with parentheticals, showing great latitude toward standard punctuation, rabbit-trailing away from the initial subject, encapsulating an entire life, and lastly, as this sentence is, celebrating the list.
-# Safaa Boular, 18, of Vauxhall, London, was convicted of preparing terrorism acts at home after failing to travel to Syria to join Islamic State militants.
-document = """
-Mike loved Amanda.
-Peter loves football.
-Peter loves thin Jane.
-Peter loves hot curry.
-Phil hates grim London.
-""".strip().splitlines()
-document = ' '.join(document)
-
-graph = Graph()
-traversal = graph.traversal()
-g = traversal.withRemote(DriverRemoteConnection('ws://localhost:8182/gremlin', 'g'))
-g.V().drop().toList()
-doc = nlp(document)
-search.Document.from_spacy(doc).to_graph(g)
-
+loves = search.Token(lemma='love')
 peter = search.Token(lemma='peter', dep='nsubj')
 mike = search.Token(lemma='mike', dep='nsubj')
 jane = search.Token(lemma='jane', dep='dobj')
+thin = search.Token(lemma='thin', dep='amod')
 amanda = search.Token(lemma='amanda', dep='dobj')
 football = search.Token(lemma='football', dep='dobj')
 hot = search.Token(lemma='hot', dep='amod')
@@ -56,8 +38,6 @@ def test_tokens_basic():
     expected = ['Peter', 'Peter', 'Peter']
     actual = query.get_results_test(g)
     compare_results(expected, actual)
-
-    query.print(g)
 
     query = jane
     expected = ['Jane']
@@ -129,7 +109,6 @@ def test_results_not_token():
     ]
 
     actual = query.get_results_test(g)
-    print(actual)
     compare_results(expected, actual)
 
 
@@ -189,7 +168,6 @@ def test_root_alt():
 
 def test_root_union():
     query = search.Union(children=[peter, jane])
-    query.print(g)
     expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
@@ -278,3 +256,31 @@ def test_results_nested_alt_union():
         a.pop('*Token*')
 
     compare_results(exprected, actual)
+
+
+def test_phrase_basic():
+    query = search.Phrase(children=[peter, loves, thin, jane])
+    query.print(g)
+
+    expected = [
+        {
+            'jane': 'Jane', 'love': 'loves', 'peter': 'Peter',
+            'peter_love_thin_jane': 'Peter', 'thin': 'thin'
+        }
+    ]
+
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+
+def test_phrase_in_token():
+    thin_jane = search.Phrase(children=[thin, jane], head=jane)
+    query = search.Token(lemma='love', children=[peter, thin_jane])
+    query.print(g)
+
+    expected = [
+        {'love': 'loves', 'peter': 'Peter', 'thin_jane': 'Jane', 'thin': 'thin', 'jane': 'Jane'}]
+
+    actual = query.get_results_test(g)
+    print(actual)
+    compare_results(expected, actual)

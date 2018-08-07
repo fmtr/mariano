@@ -41,28 +41,21 @@ def get_ids(verteces):
 
 
 
-result=g.V().not_(x.has(
+result=g.V().has(
     'lemma',
-    'peter'
-).has(
-    'dep',
-    'nsubj'
+    'jane'
 ).as_(
-    'peter_bbe2038ef9'
-).choose(
-    x.select(
-        'peter_bbe2038ef9'
-    ),
-    x.select(
-        'peter_bbe2038ef9'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'peter_bbe2038ef9'
-    )
-).select(
-    'peter_bbe2038ef9'
-)).toList()
+    'jane_0ae7699bb1'
+).in_(
+    'seq'
+).has(
+    'lemma',
+    'thin'
+).select('jane_0ae7699bb1').out(
+    'seq'
+).has(
+    'lemma',
+    '.'
+).select('jane_0ae7699bb1').toList()
 
 print(result)
