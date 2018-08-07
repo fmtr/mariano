@@ -1,6 +1,6 @@
 import textwrap
 from gremlin_python.process.traversal import Bytecode, P, T
-
+from itertools import chain
 UNDERSCORES = {'in', 'as','not'}
 
 
@@ -38,3 +38,23 @@ def to_python(instructions):
         args = ',\n'.join(new_args)
         args = textwrap.indent(args, '    ')
     return f'{command}(\n{args}\n)' if args else f'{command}()'
+
+def flatten_instructions(ins):
+
+    if getattr(ins, 'bytecode', None) or getattr(ins, 'step_instructions',
+                                                 None):
+        if getattr(ins, 'bytecode', None):
+            return flatten_instructions(ins.bytecode.step_instructions)
+        else:
+            return flatten_instructions(ins.step_instructions)
+
+    if type(ins) is str:
+        return ins
+    elif ins == []:
+        return ins
+    elif isinstance(ins[0], list):
+        return flatten_instructions(ins[0]) + flatten_instructions(ins[1:])
+
+    return ins[:1] + flatten_instructions(ins[1:])
+
+

@@ -4,7 +4,7 @@ from gremlin_python.structure.graph import Vertex
 from gremlin_python.process.traversal import Bytecode, P, T
 from copy import deepcopy
 import hashlib
-from tools import to_python
+from tools import to_python, flatten_instructions
 
 
 def copy_traversal(t):
@@ -72,7 +72,29 @@ class Element:
 
         return stem
 
+    def get_stem_new(self, stem):
+
+        if stem == x:
+            return x
+
+        ins = list(flatten_instructions(stem))
+
+        if ins[-1] == 'V':
+            return x
+
+        if ins[-2] in {'in', 'out'}:
+            drct, rel = ins[-2:]
+            if drct == 'in':
+                return x.in_(rel)
+            elif drct == 'out':
+                return x.out(rel)
+
+        raise TypeError('No matching stem')
+
+
     def get_subquery(self, stem, root=False, rel='dep'):
+
+        #new_stem=self.get_stem_new(stem)
 
         if not root:
             stem = stem.out(rel)
@@ -81,13 +103,10 @@ class Element:
 
         for child in self.children:
             parent = child.get_subquery(parent, rel=rel)
-            parent = parent.in_(rel)
+            parent=parent.select(self.var)
+            #parent = parent.in_(rel)
 
         return parent
-
-    def get_query_stem(self, g):
-
-        return g.V()
 
     def get_query(self, g):
 
@@ -98,7 +117,7 @@ class Element:
                 # child.var+'_desc'
             ]
 
-        filter_section = self.get_subquery(self.get_query_stem(g), root=True)
+        filter_section = self.get_subquery(g.V(), root=True)
 
         for var in vars:
             parent = filter_section.choose(x.select(var), x.select(var),
@@ -134,17 +153,6 @@ class Element:
             results_test.append(result_test)
 
         return results_test
-
-        return [
-
-            {
-                k.rsplit('_', 1)[0]: g.V(v).valueMap().toList()[0].get('orth', [None])[0]
-                if type(v) is Vertex else ''
-                for k, v in result.items()
-            }
-
-            for result in results
-        ]
 
     def print(self, g, stream=print):
         stream(to_python(self.get_query(g)))
@@ -360,8 +368,10 @@ class Alternative(Union):
 
     def get_subquery(self, stem, root=False, rel='dep'):
 
+        stem=stem.as_(self.var)
+
         for child in self.children:
-            stem.optional(child.get_subquery(x, root=root, rel=rel).in_(rel))
+            stem.optional(child.get_subquery(x, root=root, rel=rel).select(self.var))
 
         fail = x.select('!')
 
