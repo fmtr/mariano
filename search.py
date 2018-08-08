@@ -1,11 +1,10 @@
 import attr
 from gremlin_python.process.graph_traversal import __ as x, GraphTraversal
 from gremlin_python.structure.graph import Vertex
-from gremlin_python.process.traversal import Bytecode, P, T
+from gremlin_python.process.traversal import Bytecode, P, T, Pop, Order, Scope
 from copy import deepcopy
 import hashlib
 from tools import to_python, flatten_instructions
-
 
 
 def copy_traversal(t):
@@ -46,10 +45,12 @@ def make_dep(g, parent, dep, child, **kwargs):
 @attr.s
 class Element:
 
+    def get_contents_children(self):
+        return self.children
     def get_subtree(self):
 
         yield self
-        for child in self.children:
+        for child in self.get_contents_children():
             yield from child.get_subtree()
 
     def get_vertex_alt(self, value):
@@ -73,58 +74,24 @@ class Element:
 
         return stem
 
-    def get_last_instruction(self,stem):
-
-        if stem == x:
-            return None
-
-        ins = list(flatten_instructions(stem))
-
-        if ins[-1] == 'V':
-            return None
-        else:
-            return ins[-2:]
-
-    def get_stem_new(self, stem):
-
-        ins=self.get_last_instruction(stem)
-
-        if not ins:
-            return x
-
-        drct,rel=ins
-        if drct in {'in', 'out'}:
-            if drct == 'in':
-                return x#.in_(rel)
-            elif drct == 'out':
-                return x#.out(rel)
-
-        raise TypeError('No matching stem')
-
-    def apply_rel(self,stem,drct,*rel):
+    def apply_rel(self, stem, drct, *rel):
 
         if not drct:
             return stem
 
-        if drct=='in':
-            drct='in_'
+        if drct == 'in':
+            drct = 'in_'
 
-        return getattr(stem,drct)(*rel)
+        return getattr(stem, drct)(*rel)
 
     def get_subquery(self, stem, drct, rel):
 
-        stem=self.apply_rel(stem,drct,rel)
-        #new_stem=self.get_stem_new(stem)
-
-        #if not root:
-        #    stem = stem.out(rel)
-
+        stem = self.apply_rel(stem, drct, rel)
         parent = self.get_vertex_properties(stem).as_(self.var)
 
         for child in self.children:
             parent = child.get_subquery(parent, 'out', 'dep')
-            parent=parent.select(self.var)
-            #parent = parent.in_(rel)
+            parent = parent.select(self.var)
 
         return parent
 
@@ -221,9 +188,9 @@ class Token(Element):
             child.text_with_ws for child in self.subtree
         ).strip()
 
-        self.orth_phrase_len = len(self.orth_phrase),
-        self.start = self.index_c,
-        self.end = self.index_c + len(self.orth or ''),
+        self.orth_phrase_len = len(self.orth_phrase)
+        self.start = self.index_c
+        self.end = self.index_c + len(self.orth or '')
         self.index_from = self.index_w - 1,
 
     def to_graph(self, g):
@@ -350,24 +317,23 @@ class Document:
 class Container(Token):
     _operator = 'union'
 
-    # @property
-    # def var_prefix(self):
-    #     children= '_'.join(c.var_prefix for c in self.children)
-    #     return f'{type(self).__name__}({children})'
+    contents=attr.ib(factory=list)
+
+    def get_contents_children(self):
+        return self.contents + self.children
 
     @property
     def var_prefix(self):
-        return '_'.join(c.var_prefix for c in self.children)
+        return '_'.join(c.var_prefix for c in self.contents+self.children)
 
     def get_operator(self, stem):
         return getattr(stem, self._operator)
 
-    def get_subquery(self, stem, drct,rel):
+    def get_subquery(self, stem, drct, rel):
+        contents = [content.get_subquery(x, drct, rel) for content in self.contents]
+        stem = self.get_operator(stem)(*contents).as_(self.var)
 
-        children = [child.get_subquery(x,drct,rel) for child in self.children]
-        parent = self.get_operator(stem)(*children).as_(self.var)
-
-        return parent.select(self.var)
+        return stem.select(self.var)
 
 
 @attr.s
@@ -376,7 +342,7 @@ class Not(Container):
 
     @property
     def var_prefix(self):
-        children = '_'.join(c.var_prefix for c in self.children)
+        children = '_'.join(c.var_prefix for c in self.contents+self.children)
         return f'{type(self).__name__}({children})'
 
 
@@ -385,30 +351,32 @@ class Union(Container):
     _operator = 'union'
 
 
+@attr.s
 class Alternative(Union):
+    FIRST = 'first'
+    LAST = 'last'
+    LONGEST = 'longest'
 
-    def get_subquery(self, stem, drct,rel):
+    take = attr.ib(default=FIRST)
 
-        stem=stem.as_(self.var)
-
-        for child in self.children:
-            child_trav=child.get_subquery(x,drct,rel)
-            stem=stem.optional(child_trav)
-            stem=stem.select(self.var)
-
-        fail = x.select('!')
-
-        if len(self.children) == 1:
-            terminal = fail
+    def get_select(self, stem):
+        if self.take == self.LONGEST:
+            return stem.select(Pop.all_, f'{self.var}_opt') \
+                .order(Scope.local).by('orth_phrase_len', Order.decr).limit(Scope.local, 1)
         else:
-            child = self.children[-1]
-            terminal = x.choose(x.select(child.var), x.select(child.var), fail)
+            return stem.select(Pop.first, f'{self.var}_opt')
 
-        for child in self.children[1:-1][::-1]:
-            terminal = x.choose(x.select(child.var), x.select(child.var), terminal)
+    def get_subquery(self, stem, drct, rel):
 
-        primary_child = self.children[0]
-        stem = stem.choose(x.select(primary_child.var), x.select(primary_child.var), terminal)
+        stem = stem.as_(self.var)
+
+        for content in self.contents:
+            subquery = content.get_subquery(x, drct, rel)
+            subquery = subquery.as_(f'{self.var}_opt')
+            stem = stem.optional(subquery)
+            stem = stem.select(self.var)
+
+        stem = self.get_select(stem)
 
         return stem.as_(self.var)
 
@@ -420,33 +388,31 @@ class Phrase(Container):
     def get_head_index(self):
 
         head_index = 0
-        for i, child in enumerate(self.children):
-            if child is self.head:
-                head_index = i
+        for i, content in enumerate(self.contents):
+            if content is self.head:
+                return i
 
         return head_index
 
-    def get_subquery(self, stem,drct,rel):
+    def get_subquery_lat(self, stem, contents, drct, head):
 
+        if contents:
+            for content in contents:
+                stem = content.get_subquery(stem, drct, 'seq')
+            stem = stem.select(head.var)
+        return stem
+
+    def get_subquery(self, stem, drct, rel):
 
         head_index = self.get_head_index()
-        head = self.children[head_index]
+        head = self.contents[head_index]
 
-        stem=self.apply_rel(stem,drct,rel)
-
-
+        stem = self.apply_rel(stem, drct, rel)
         stem = head.get_vertex_properties(stem).as_(head.var)
 
-        lefts = self.children[:head_index][::-1]
-        if lefts:
-            for child in self.children[:head_index][::-1]:
-                stem = child.get_subquery(stem,'in','seq')
-            stem = stem.select(head.var)
-
-        rights = self.children[head_index + 1:]
-        if rights:
-            for child in rights:
-                stem = child.get_subquery(stem,'out','seq')
-            stem = stem.select(head.var)
+        lefts = self.contents[:head_index][::-1]
+        stem = self.get_subquery_lat(stem, lefts, 'in', head)
+        rights = self.contents[head_index + 1:]
+        stem = self.get_subquery_lat(stem, rights, 'out', head)
 
         return stem.as_(self.var)

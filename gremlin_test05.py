@@ -2,13 +2,15 @@ import spacy
 from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
 from gremlin_python.process.graph_traversal import __ as x
 from gremlin_python.structure.graph import Graph
-from gremlin_python.process.traversal import Bytecode, P, T
+from gremlin_python.process.traversal import Bytecode, P, T, Pop
 import textwrap
 from tools import to_python
 
 import search
 
-# load_statics(globals())
+from gremlin_python.statics import load_statics
+load_statics(globals())
+
 
 nlp = spacy.load('en_core_web_sm')
 graph = Graph()
@@ -41,10 +43,18 @@ def get_ids(verteces):
 
 
 
-result=g.V().as_(
-    '*Token*_96a940e9ae'
+result=g.V().has('lemma','love').as_('a').out('dep').has('lemma','jane').as_('a')\
+    .select(all_,'a').order(local).by('orth_phrase_len', decr).limit(local, 1)#.toList()
+
+print(result.toList())
+
+g.V().has(
+    'lemma',
+    'love'
 ).as_(
-    'peter_jane_b7694d3a48'
+    'love_51b13ef303'
+).as_(
+    'peter_jane_db43e66bde'
 ).optional(
     x.out(
         'dep'
@@ -55,10 +65,12 @@ result=g.V().as_(
         'dep',
         'nsubj'
     ).as_(
-        'peter_6c7ff56b73'
-    ).select(
-        'peter_jane_b7694d3a48'
+        'peter_8190e0eabc'
     )
+).as_(
+    'peter_jane_db43e66bde_opt'
+).select(
+    'peter_jane_db43e66bde'
 ).optional(
     x.out(
         'dep'
@@ -69,85 +81,78 @@ result=g.V().as_(
         'dep',
         'dobj'
     ).as_(
-        'jane_1e6a958e5f'
-    ).select(
-        'peter_jane_b7694d3a48'
-    )
-).choose(
-    x.select(
-        'peter_6c7ff56b73'
-    ),
-    x.select(
-        'peter_6c7ff56b73'
-    ),
-    x.choose(
-        x.select(
-            'jane_1e6a958e5f'
-        ),
-        x.select(
-            'jane_1e6a958e5f'
-        ),
-        x.select(
-            '!'
-        )
+        'jane_850430bf00'
     )
 ).as_(
-    'peter_jane_b7694d3a48'
+    'peter_jane_db43e66bde_opt'
 ).select(
-    '*Token*_96a940e9ae'
+    'peter_jane_db43e66bde'
+).select(
+    Pop.all_,
+    'peter_jane_db43e66bde_opt'
+).order(
+    Scope.local
+).by(
+    'orth_phrase_len',
+    Order.decr
+).limit(
+    Scope.local,
+    1
+).as_(
+    'peter_jane_db43e66bde'
+).select(
+    'love_51b13ef303'
 ).choose(
     x.select(
-        '*Token*_96a940e9ae'
+        'love_51b13ef303'
     ),
     x.select(
-        '*Token*_96a940e9ae'
+        'love_51b13ef303'
     ),
     x.constant(
         []
     ).as_(
-        '*Token*_96a940e9ae'
+        'love_51b13ef303'
     )
 ).choose(
     x.select(
-        'peter_jane_b7694d3a48'
+        'peter_jane_db43e66bde'
     ),
     x.select(
-        'peter_jane_b7694d3a48'
+        'peter_jane_db43e66bde'
     ),
     x.constant(
         []
     ).as_(
-        'peter_jane_b7694d3a48'
+        'peter_jane_db43e66bde'
     )
 ).choose(
     x.select(
-        'peter_6c7ff56b73'
+        'peter_8190e0eabc'
     ),
     x.select(
-        'peter_6c7ff56b73'
+        'peter_8190e0eabc'
     ),
     x.constant(
         []
     ).as_(
-        'peter_6c7ff56b73'
+        'peter_8190e0eabc'
     )
 ).choose(
     x.select(
-        'jane_1e6a958e5f'
+        'jane_850430bf00'
     ),
     x.select(
-        'jane_1e6a958e5f'
+        'jane_850430bf00'
     ),
     x.constant(
         []
     ).as_(
-        'jane_1e6a958e5f'
+        'jane_850430bf00'
     )
 ).select(
-    '*Token*_96a940e9ae',
-    'peter_jane_b7694d3a48',
-    'peter_6c7ff56b73',
-    'jane_1e6a958e5f'
-).toList()
-
-print(result)
+    'love_51b13ef303',
+    'peter_jane_db43e66bde',
+    'peter_8190e0eabc',
+    'jane_850430bf00'
+)

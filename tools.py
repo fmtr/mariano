@@ -1,5 +1,5 @@
 import textwrap
-from gremlin_python.process.traversal import Bytecode, P, T
+from gremlin_python.process.traversal import Bytecode, P, T, Pop, Order, Scope
 from itertools import chain
 UNDERSCORES = {'in', 'as','not'}
 
@@ -15,7 +15,7 @@ def to_python(instructions):
 
     if instructions==[]:
         return '[]'
-    if type(instructions) is P:
+    if type(instructions) in {P,Pop, Order, Scope, int}:
         return str(instructions)
 
     command, args = instructions[0], instructions[1:]
@@ -33,6 +33,8 @@ def to_python(instructions):
                 new_args.append(f'P.{arg.operator}({repr(arg.other)}, {repr(arg.value)})')
             elif type(arg) is list and not arg:
                 new_args.append('[]')
+            elif type(arg) in {P,Pop, Order, Scope, int}:
+                new_args.append(str(arg))
             else:
                 new_args.append(f'x.{to_python(arg)}')
         args = ',\n'.join(new_args)

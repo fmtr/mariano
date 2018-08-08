@@ -90,7 +90,7 @@ def test_tokens_specific():
 
 
 def test_results_not_token():
-    query = search.Not(children=[peter])
+    query = search.Not(contents=[peter])
 
     expected = [
         {'Not(peter)': '.', 'peter': ''}, {'Not(peter)': 'Mike', 'peter': ''},
@@ -113,8 +113,8 @@ def test_results_not_token():
 
 
 def test_results_not_union():
-    union = search.Union(children=[peter, jane, amanda, curry])
-    query = search.Not(children=[union])
+    union = search.Union(contents=[peter, jane, amanda, curry])
+    query = search.Not(contents=[union])
 
     expected = [{'Not(peter_jane_amanda_curry)': 'thin'}, {'Not(peter_jane_amanda_curry)': '.'},
                 {'Not(peter_jane_amanda_curry)': 'loves'}, {'Not(peter_jane_amanda_curry)': None},
@@ -138,9 +138,8 @@ def test_results_not_union():
 
 
 def test_results_union():
-    union = search.Union(children=[peter, jane])
+    union = search.Union(contents=[peter, jane])
     query = search.Token(children=[union])
-
 
     expected = [{'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
                 {'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
@@ -156,7 +155,7 @@ def test_results_union():
 
 
 def test_root_alt():
-    query = search.Alternative(children=[peter, jane])
+    query = search.Alternative(contents=[peter, jane])
     query.print(g)
 
     expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
@@ -169,7 +168,7 @@ def test_root_alt():
 
 
 def test_root_union():
-    query = search.Union(children=[peter, jane])
+    query = search.Union(contents=[peter, jane])
     expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
@@ -180,7 +179,7 @@ def test_root_union():
 
 
 def test_results_alt():
-    union = search.Alternative(children=[peter, jane])
+    union = search.Alternative(contents=[peter, jane])
     query = search.Token(children=[union])
     query.print(g)
 
@@ -195,8 +194,24 @@ def test_results_alt():
     compare_results(expected, actual)
 
 
+def test_alt_take_longest():
+    alt = search.Alternative(contents=[peter, jane], take=search.Alternative.LONGEST)
+    query = search.Token(children=[alt])
+    query.print(g)
+
+    expected = [{'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
+                {'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
+                {'peter_jane': 'Jane', 'peter': 'Peter', 'jane': 'Jane'}]
+
+    actual = query.get_results_test(g)
+    for a in actual:
+        a.pop('*Token*')
+    print(actual)
+    compare_results(expected, actual)
+
+
 def test_results_alt_of_more_than_two():
-    union = search.Alternative(children=[amanda, mike, peter, football])
+    union = search.Alternative(contents=[amanda, mike, peter, football])
     query = search.Token(children=[union])
 
     expected = [
@@ -223,7 +238,7 @@ def test_results_alt_of_more_than_two():
 
 
 def test_results_nested_alt_union():
-    union = search.Alternative(children=[jane, search.Union(children=[curry, football, peter])])
+    union = search.Alternative(contents=[jane, search.Union(contents=[curry, football, peter])])
     query = search.Token(children=[union])
 
     exprected = [
@@ -262,8 +277,8 @@ def test_results_nested_alt_union():
 
 
 def test_phrase_basic():
-    query = search.Phrase(children=[peter, loves, thin, jane])
-    #query.print(g)
+    query = search.Phrase(contents=[peter, loves, thin, jane])
+    # query.print(g)
 
     expected = [
         {
@@ -277,7 +292,7 @@ def test_phrase_basic():
 
 
 def test_phrase_in_token():
-    thin_jane = search.Phrase(children=[thin, jane], head=jane)
+    thin_jane = search.Phrase(contents=[thin, jane], head=jane)
     query = search.Token(lemma='love', children=[peter, thin_jane])
     query.print(g)
 
@@ -285,5 +300,5 @@ def test_phrase_in_token():
         {'love': 'loves', 'peter': 'Peter', 'thin_jane': 'Jane', 'thin': 'thin', 'jane': 'Jane'}]
 
     actual = query.get_results_test(g)
-    #print(actual)
+    # print(actual)
     compare_results(expected, actual)
