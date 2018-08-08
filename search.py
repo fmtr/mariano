@@ -7,6 +7,7 @@ import hashlib
 from tools import to_python, flatten_instructions
 
 
+
 def copy_traversal(t):
     if t == x:
         return t
@@ -72,37 +73,56 @@ class Element:
 
         return stem
 
-    def get_stem_new(self, stem):
+    def get_last_instruction(self,stem):
 
         if stem == x:
-            return x
+            return None
 
         ins = list(flatten_instructions(stem))
 
         if ins[-1] == 'V':
+            return None
+        else:
+            return ins[-2:]
+
+    def get_stem_new(self, stem):
+
+        ins=self.get_last_instruction(stem)
+
+        if not ins:
             return x
 
-        if ins[-2] in {'in', 'out'}:
-            drct, rel = ins[-2:]
+        drct,rel=ins
+        if drct in {'in', 'out'}:
             if drct == 'in':
-                return x.in_(rel)
+                return x#.in_(rel)
             elif drct == 'out':
-                return x.out(rel)
+                return x#.out(rel)
 
         raise TypeError('No matching stem')
 
+    def apply_rel(self,stem,drct,*rel):
 
-    def get_subquery(self, stem, root=False, rel='dep'):
+        if not drct:
+            return stem
 
+        if drct=='in':
+            drct='in_'
+
+        return getattr(stem,drct)(*rel)
+
+    def get_subquery(self, stem, drct, rel):
+
+        stem=self.apply_rel(stem,drct,rel)
         #new_stem=self.get_stem_new(stem)
 
-        if not root:
-            stem = stem.out(rel)
+        #if not root:
+        #    stem = stem.out(rel)
 
         parent = self.get_vertex_properties(stem).as_(self.var)
 
         for child in self.children:
-            parent = child.get_subquery(parent, rel=rel)
+            parent = child.get_subquery(parent, 'out', 'dep')
             parent=parent.select(self.var)
             #parent = parent.in_(rel)
 
@@ -117,7 +137,7 @@ class Element:
                 # child.var+'_desc'
             ]
 
-        filter_section = self.get_subquery(g.V(), root=True)
+        filter_section = self.get_subquery(g.V(), None, None)
 
         for var in vars:
             parent = filter_section.choose(x.select(var), x.select(var),
@@ -342,8 +362,9 @@ class Container(Token):
     def get_operator(self, stem):
         return getattr(stem, self._operator)
 
-    def get_subquery(self, stem, root=False, rel='dep'):
-        children = [child.get_subquery(x, root=root, rel=rel) for child in self.children]
+    def get_subquery(self, stem, drct,rel):
+
+        children = [child.get_subquery(x,drct,rel) for child in self.children]
         parent = self.get_operator(stem)(*children).as_(self.var)
 
         return parent.select(self.var)
@@ -366,12 +387,14 @@ class Union(Container):
 
 class Alternative(Union):
 
-    def get_subquery(self, stem, root=False, rel='dep'):
+    def get_subquery(self, stem, drct,rel):
 
         stem=stem.as_(self.var)
 
         for child in self.children:
-            stem.optional(child.get_subquery(x, root=root, rel=rel).select(self.var))
+            child_trav=child.get_subquery(x,drct,rel)
+            stem=stem.optional(child_trav)
+            stem=stem.select(self.var)
 
         fail = x.select('!')
 
@@ -403,26 +426,27 @@ class Phrase(Container):
 
         return head_index
 
-    def get_subquery(self, stem, root=False, rel='seq'):
+    def get_subquery(self, stem,drct,rel):
 
-        if not root:
-            stem = stem.out(rel)
 
         head_index = self.get_head_index()
         head = self.children[head_index]
+
+        stem=self.apply_rel(stem,drct,rel)
+
 
         stem = head.get_vertex_properties(stem).as_(head.var)
 
         lefts = self.children[:head_index][::-1]
         if lefts:
             for child in self.children[:head_index][::-1]:
-                stem = child.get_subquery(stem.in_('seq'), rel='seq', root=True)
+                stem = child.get_subquery(stem,'in','seq')
             stem = stem.select(head.var)
 
         rights = self.children[head_index + 1:]
         if rights:
             for child in rights:
-                stem = child.get_subquery(stem.out('seq'), rel='seq', root=True)
+                stem = child.get_subquery(stem,'out','seq')
             stem = stem.select(head.var)
 
         return stem.as_(self.var)

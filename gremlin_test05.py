@@ -41,21 +41,113 @@ def get_ids(verteces):
 
 
 
-result=g.V().has(
-    'lemma',
-    'jane'
+result=g.V().as_(
+    '*Token*_96a940e9ae'
 ).as_(
-    'jane_0ae7699bb1'
-).in_(
-    'seq'
-).has(
-    'lemma',
-    'thin'
-).select('jane_0ae7699bb1').out(
-    'seq'
-).has(
-    'lemma',
-    '.'
-).select('jane_0ae7699bb1').toList()
+    'peter_jane_b7694d3a48'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'peter'
+    ).has(
+        'dep',
+        'nsubj'
+    ).as_(
+        'peter_6c7ff56b73'
+    ).select(
+        'peter_jane_b7694d3a48'
+    )
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'jane'
+    ).has(
+        'dep',
+        'dobj'
+    ).as_(
+        'jane_1e6a958e5f'
+    ).select(
+        'peter_jane_b7694d3a48'
+    )
+).choose(
+    x.select(
+        'peter_6c7ff56b73'
+    ),
+    x.select(
+        'peter_6c7ff56b73'
+    ),
+    x.choose(
+        x.select(
+            'jane_1e6a958e5f'
+        ),
+        x.select(
+            'jane_1e6a958e5f'
+        ),
+        x.select(
+            '!'
+        )
+    )
+).as_(
+    'peter_jane_b7694d3a48'
+).select(
+    '*Token*_96a940e9ae'
+).choose(
+    x.select(
+        '*Token*_96a940e9ae'
+    ),
+    x.select(
+        '*Token*_96a940e9ae'
+    ),
+    x.constant(
+        []
+    ).as_(
+        '*Token*_96a940e9ae'
+    )
+).choose(
+    x.select(
+        'peter_jane_b7694d3a48'
+    ),
+    x.select(
+        'peter_jane_b7694d3a48'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_jane_b7694d3a48'
+    )
+).choose(
+    x.select(
+        'peter_6c7ff56b73'
+    ),
+    x.select(
+        'peter_6c7ff56b73'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_6c7ff56b73'
+    )
+).choose(
+    x.select(
+        'jane_1e6a958e5f'
+    ),
+    x.select(
+        'jane_1e6a958e5f'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'jane_1e6a958e5f'
+    )
+).select(
+    '*Token*_96a940e9ae',
+    'peter_jane_b7694d3a48',
+    'peter_6c7ff56b73',
+    'jane_1e6a958e5f'
+).toList()
 
 print(result)

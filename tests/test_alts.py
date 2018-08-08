@@ -141,6 +141,7 @@ def test_results_union():
     union = search.Union(children=[peter, jane])
     query = search.Token(children=[union])
 
+
     expected = [{'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
                 {'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
                 {'peter_jane': 'Peter', 'peter': 'Peter', 'jane': ''},
@@ -156,6 +157,7 @@ def test_results_union():
 
 def test_root_alt():
     query = search.Alternative(children=[peter, jane])
+    query.print(g)
 
     expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
@@ -180,6 +182,7 @@ def test_root_union():
 def test_results_alt():
     union = search.Alternative(children=[peter, jane])
     query = search.Token(children=[union])
+    query.print(g)
 
     expected = [{'jane': '', 'peter': 'Peter', 'peter_jane': 'Peter'},
                 {'jane': 'Jane', 'peter': 'Peter', 'peter_jane': 'Peter'},
@@ -260,7 +263,7 @@ def test_results_nested_alt_union():
 
 def test_phrase_basic():
     query = search.Phrase(children=[peter, loves, thin, jane])
-    query.print(g)
+    #query.print(g)
 
     expected = [
         {
@@ -282,5 +285,5 @@ def test_phrase_in_token():
         {'love': 'loves', 'peter': 'Peter', 'thin_jane': 'Jane', 'thin': 'thin', 'jane': 'Jane'}]
 
     actual = query.get_results_test(g)
-    print(actual)
+    #print(actual)
     compare_results(expected, actual)
