@@ -47,6 +47,7 @@ class Element:
 
     def get_contents_children(self):
         return self.children
+
     def get_subtree(self):
 
         yield self
@@ -87,13 +88,17 @@ class Element:
     def get_subquery(self, stem, drct, rel):
 
         stem = self.apply_rel(stem, drct, rel)
-        parent = self.get_vertex_properties(stem).as_(self.var)
+        stem = self.get_vertex_properties(stem).as_(self.var)
+        stem = self.get_subquery_children(stem)
+        return stem
+
+    def get_subquery_children(self, stem):
 
         for child in self.children:
-            parent = child.get_subquery(parent, 'out', 'dep')
-            parent = parent.select(self.var)
+            stem = child.get_subquery(stem, 'out', 'dep')
+            stem = stem.select(self.var)
 
-        return parent
+        return stem
 
     def get_query(self, g):
 
@@ -317,14 +322,14 @@ class Document:
 class Container(Token):
     _operator = 'union'
 
-    contents=attr.ib(factory=list)
+    contents = attr.ib(factory=list)
 
     def get_contents_children(self):
         return self.contents + self.children
 
     @property
     def var_prefix(self):
-        return '_'.join(c.var_prefix for c in self.contents+self.children)
+        return '_'.join(c.var_prefix for c in self.contents + self.children)
 
     def get_operator(self, stem):
         return getattr(stem, self._operator)
@@ -332,9 +337,9 @@ class Container(Token):
     def get_subquery(self, stem, drct, rel):
         contents = [content.get_subquery(x, drct, rel) for content in self.contents]
         stem = self.get_operator(stem)(*contents).as_(self.var)
-
-        return stem.select(self.var)
-
+        stem = stem.select(self.var)
+        stem=self.get_subquery_children(stem)
+        return stem
 
 @attr.s
 class Not(Container):
@@ -342,7 +347,7 @@ class Not(Container):
 
     @property
     def var_prefix(self):
-        children = '_'.join(c.var_prefix for c in self.contents+self.children)
+        children = '_'.join(c.var_prefix for c in self.contents + self.children)
         return f'{type(self).__name__}({children})'
 
 
@@ -377,8 +382,9 @@ class Alternative(Union):
             stem = stem.select(self.var)
 
         stem = self.get_select(stem)
-
-        return stem.as_(self.var)
+        stem=stem.as_(self.var)
+        stem=self.get_subquery_children(stem)
+        return stem
 
 
 @attr.s

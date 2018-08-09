@@ -20,9 +20,10 @@ Peter loves football.
 Peter loves thin Jane.
 Peter loves hot curry.
 Phil hates grim London.
+Mike avoids London.
 """.strip().splitlines()
 document = ' '.join(document)
-
+#
 graph = Graph()
 traversal = graph.traversal()
 g = traversal.withRemote(DriverRemoteConnection('ws://localhost:8182/gremlin', 'g'))

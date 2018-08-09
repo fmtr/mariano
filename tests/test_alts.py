@@ -62,7 +62,7 @@ def test_tokens_specific():
     compare_results(expected, actual)
 
     query = search.Token(pos='VERB')
-    expected = ['loves', 'loves', 'hates', 'loved', 'loves']
+    expected = ['loves', 'hates', 'avoids', 'loved', 'loves', 'loves']
     actual = query.get_results_test(g)
     compare_results(expected, actual)
 
@@ -89,48 +89,41 @@ def test_tokens_specific():
     compare_results(expected, actual)
 
 
-def test_results_not_token():
-    query = search.Not(contents=[peter])
+def test_results_not_union():
+    union = search.Union(contents=[peter, jane, amanda, curry, mike])
+    query = search.Not(contents=[union])
 
     expected = [
-        {'Not(peter)': '.', 'peter': ''}, {'Not(peter)': 'Mike', 'peter': ''},
-        {'Not(peter)': None, 'peter': ''}, {'Not(peter)': 'Amanda', 'peter': ''},
-        {'Not(peter)': 'hates', 'peter': ''}, {'Not(peter)': 'Phil', 'peter': ''},
-        {'Not(peter)': '.', 'peter': ''}, {'Not(peter)': 'London', 'peter': ''},
-        {'Not(peter)': None, 'peter': ''}, {'Not(peter)': 'loves', 'peter': ''},
-        {'Not(peter)': 'grim', 'peter': ''}, {'Not(peter)': '.', 'peter': ''},
-        {'Not(peter)': 'football', 'peter': ''}, {'Not(peter)': '.', 'peter': ''},
-        {'Not(peter)': None, 'peter': ''}, {'Not(peter)': 'loves', 'peter': ''},
-        {'Not(peter)': 'Jane', 'peter': ''}, {'Not(peter)': 'thin', 'peter': ''},
-        {'Not(peter)': '.', 'peter': ''}, {'Not(peter)': 'loves', 'peter': ''},
-        {'Not(peter)': None, 'peter': ''}, {'Not(peter)': 'curry', 'peter': ''},
-        {'Not(peter)': 'hot', 'peter': ''}, {'Not(peter)': None, 'peter': ''},
-        {'Not(peter)': 'loved', 'peter': ''}, {'Not(peter)': None, 'peter': ''}
+        {'Not(peter_jane_amanda_curry_mike)': 'London'},
+        {'Not(peter_jane_amanda_curry_mike)': 'football'},
+        {'Not(peter_jane_amanda_curry_mike)': '.'},
+        {'Not(peter_jane_amanda_curry_mike)': None},
+        {'Not(peter_jane_amanda_curry_mike)': '.'},
+        {'Not(peter_jane_amanda_curry_mike)': 'hates'},
+        {'Not(peter_jane_amanda_curry_mike)': '.'},
+        {'Not(peter_jane_amanda_curry_mike)': '.'},
+        {'Not(peter_jane_amanda_curry_mike)': 'thin'},
+        {'Not(peter_jane_amanda_curry_mike)': 'Phil'},
+        {'Not(peter_jane_amanda_curry_mike)': None},
+        {'Not(peter_jane_amanda_curry_mike)': 'avoids'},
+        {'Not(peter_jane_amanda_curry_mike)': None},
+        {'Not(peter_jane_amanda_curry_mike)': None},
+        {'Not(peter_jane_amanda_curry_mike)': 'loved'},
+        {'Not(peter_jane_amanda_curry_mike)': None},
+        {'Not(peter_jane_amanda_curry_mike)': '.'},
+        {'Not(peter_jane_amanda_curry_mike)': 'loves'},
+        {'Not(peter_jane_amanda_curry_mike)': None},
+        {'Not(peter_jane_amanda_curry_mike)': 'hot'},
+        {'Not(peter_jane_amanda_curry_mike)': 'loves'},
+        {'Not(peter_jane_amanda_curry_mike)': 'London'},
+        {'Not(peter_jane_amanda_curry_mike)': '.'},
+        {'Not(peter_jane_amanda_curry_mike)': None},
+        {'Not(peter_jane_amanda_curry_mike)': 'grim'},
+        {'Not(peter_jane_amanda_curry_mike)': 'loves'}
     ]
 
     actual = query.get_results_test(g)
-    compare_results(expected, actual)
-
-
-def test_results_not_union():
-    union = search.Union(contents=[peter, jane, amanda, curry])
-    query = search.Not(contents=[union])
-
-    expected = [{'Not(peter_jane_amanda_curry)': 'thin'}, {'Not(peter_jane_amanda_curry)': '.'},
-                {'Not(peter_jane_amanda_curry)': 'loves'}, {'Not(peter_jane_amanda_curry)': None},
-                {'Not(peter_jane_amanda_curry)': 'hot'}, {'Not(peter_jane_amanda_curry)': None},
-                {'Not(peter_jane_amanda_curry)': 'loved'}, {'Not(peter_jane_amanda_curry)': None},
-                {'Not(peter_jane_amanda_curry)': '.'}, {'Not(peter_jane_amanda_curry)': 'Mike'},
-                {'Not(peter_jane_amanda_curry)': None}, {'Not(peter_jane_amanda_curry)': 'hates'},
-                {'Not(peter_jane_amanda_curry)': 'Phil'}, {'Not(peter_jane_amanda_curry)': '.'},
-                {'Not(peter_jane_amanda_curry)': 'London'}, {'Not(peter_jane_amanda_curry)': None},
-                {'Not(peter_jane_amanda_curry)': 'loves'}, {'Not(peter_jane_amanda_curry)': 'grim'},
-                {'Not(peter_jane_amanda_curry)': '.'}, {'Not(peter_jane_amanda_curry)': 'football'},
-                {'Not(peter_jane_amanda_curry)': '.'}, {'Not(peter_jane_amanda_curry)': None},
-                {'Not(peter_jane_amanda_curry)': 'loves'}]
-
-    actual = query.get_results_test(g)
-    keys = set(actual[0].keys()) - {'Not(peter_jane_amanda_curry)'}
+    keys = set(actual[0].keys()) - {'Not(peter_jane_amanda_curry_mike)'}
     for a in actual:
         for k in keys:
             a.pop(k)
@@ -214,26 +207,92 @@ def test_results_alt_of_more_than_two():
     union = search.Alternative(contents=[amanda, mike, peter, football])
     query = search.Token(children=[union])
 
-    expected = [
-        {
-            'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '',
-            'peter': 'Peter', 'football': ''
-        }, {
-            'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '',
-            'peter': 'Peter', 'football': ''
-        }, {
-            'amanda_mike_peter_football': 'Amanda', 'amanda': 'Amanda', 'mike': 'Mike',
-            'peter': '', 'football': ''
-        }, {
-            'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '',
-            'peter': 'Peter', 'football': 'football'
-        }
-    ]
+    expected = [{
+        'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '', 'peter': 'Peter',
+        'football': 'football'
+    }, {
+        'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '', 'peter': 'Peter',
+        'football': ''
+    }, {
+        'amanda_mike_peter_football': 'Mike', 'amanda': '', 'mike': 'Mike', 'peter': '',
+        'football': ''
+    }, {
+        'amanda_mike_peter_football': 'Amanda', 'amanda': 'Amanda', 'mike': 'Mike', 'peter': '',
+        'football': ''
+    }, {
+        'amanda_mike_peter_football': 'Peter', 'amanda': '', 'mike': '', 'peter': 'Peter',
+        'football': ''
+    }]
 
     actual = query.get_results_test(g)
     for a in actual:
         a.pop('*Token*')
 
+    print(actual)
+
+    compare_results(expected, actual)
+
+
+def test_union_with_syntactical_children():
+    query = search.Union(contents=[peter, jane], children=[thin])
+
+    expected = [{'jane': 'Jane', 'peter': '', 'peter_jane_thin': 'Jane', 'thin': 'thin'}]
+
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+
+def test_union_with_union_syntactical_children():
+    curry = search.Token(lemma='curry')
+    union = search.Union(contents=[thin, hot])
+    query = search.Union(contents=[curry, jane], children=[union])
+
+    expected = [
+        {
+            'curry_jane_thin_hot': 'Jane', 'curry': '', 'jane': 'Jane', 'thin_hot': 'thin',
+            'thin': 'thin', 'hot': ''
+        }, {
+            'curry_jane_thin_hot': 'curry', 'curry': 'curry', 'jane': '', 'thin_hot': 'hot',
+            'thin': '', 'hot': 'hot'
+        }
+    ]
+
+    actual = query.get_results_test(g)
+    # print(actual)
+    compare_results(expected, actual)
+
+
+def test_alt_longest_with_syntactical_children():
+    query = search.Alternative(contents=[peter, jane], children=[thin],
+                               take=search.Alternative.LONGEST)
+
+    expected = [{'jane': 'Jane', 'peter': '', 'peter_jane_thin': 'Jane', 'thin': 'thin'}]
+
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+
+def test_alt_first_with_syntactical_children():
+    alt = search.Alternative(contents=[peter, jane], children=[thin],
+                             take=search.Alternative.FIRST)
+    query = search.Token(lemma='love', children=[alt])
+    query.print(g)
+
+    expected = []
+
+    actual = query.get_results_test(g)
+    compare_results(expected, actual)
+
+
+def test_not_with_syntactical_children():
+    love = search.Token(lemma='love')
+    dobj = search.Token(dep='dobj')
+    query = search.Not(contents=[love], children=[mike, dobj])
+    query.print(g)
+
+    expected = [{'Not(love_mike_dobj)': 'avoids', 'dobj': 'London', 'love': '', 'mike': 'Mike'}]
+
+    actual = query.get_results_test(g)
     compare_results(expected, actual)
 
 
