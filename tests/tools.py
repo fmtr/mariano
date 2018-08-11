@@ -1,10 +1,10 @@
 import pandas as pd
 from pathlib import Path
-
+from itertools import zip_longest
 from graph import g
 from tests.config import ACCEPT_RESULTS
 
-RESULTS_DIR = Path(__file__).parent / 'results'
+RESULTS_DIR = Path(__file__).resolve().parent / 'results'
 
 
 def check_results(obj_query, request, msg=None):
@@ -21,7 +21,7 @@ def check_results(obj_query, request, msg=None):
 
     if results:
         results = pd.DataFrame(results)
-        results=results[sorted(list(results.columns))]
+        results = results[sorted(list(results.columns))]
         results = results.sort_values(by=list(results.columns))
 
         csv_text_actual = results.to_csv(encoding='UTF8', index=False)
@@ -34,4 +34,8 @@ def check_results(obj_query, request, msg=None):
 
     csv_text_expected = path.read_text(encoding='UTF8')
 
-    assert csv_text_expected == csv_text_actual, csv_text_actual
+    if not csv_text_expected == csv_text_actual:
+        for l1,l2 in zip_longest(csv_text_expected.splitlines(),csv_text_actual.splitlines()):
+            print(f'{l1} ||| {l2}')
+
+    assert csv_text_expected == csv_text_actual, [csv_text_expected, csv_text_actual]

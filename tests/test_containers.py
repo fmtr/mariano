@@ -27,6 +27,9 @@ def test_results_union(request):
 
 def test_root_alt(request):
     query = search.Alternative(contents=[peter, jane])
+    #from graph import g
+    #vms=query.get_results_vms(g)
+    #results=query.get_results(g)
     check_results(query, request)
 
 

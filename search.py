@@ -131,7 +131,10 @@ class Element:
 
             result_test = {}
             for k, v in result.items():
-                vm = g.V(v).valueMap().toList()[0]
+                if not v:
+                    vm={}
+                else:
+                    vm = g.V(v).valueMap().toList()[0]
                 vm = {k: v[0] for k, v in vm.items()}
                 result_test[k] = vm
             results_test.append(result_test)
