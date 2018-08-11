@@ -1,7 +1,7 @@
 import textwrap
 from gremlin_python.process.traversal import Bytecode, P, T, Pop, Order, Scope
 from itertools import chain
-UNDERSCORES = {'in', 'as','not'}
+UNDERSCORES = {'in', 'as','not','is'}
 
 
 def to_python(instructions):
