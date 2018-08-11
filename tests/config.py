@@ -1,0 +1,1 @@
+ACCEPT_RESULTS = False

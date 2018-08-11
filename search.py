@@ -122,6 +122,22 @@ class Element:
 
         return self.get_query(g).toList()
 
+    def get_results_vms(self, g):
+
+        results_test = []
+        for result in self.get_results(g):
+            if type(result) is Vertex:
+                result = {self.var: result}
+
+            result_test = {}
+            for k, v in result.items():
+                vm = g.V(v).valueMap().toList()[0]
+                vm = {k: v[0] for k, v in vm.items()}
+                result_test[k] = vm
+            results_test.append(result_test)
+
+        return results_test
+
     def get_results_test(self, g):
 
         results = self.get_results(g)
@@ -154,8 +170,12 @@ class Element:
         return self.orth or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
 
     @property
+    def var_suffix(self):
+        return self.var_count
+
+    @property
     def var(self):
-        return f'{self.var_prefix}_{get_hash(str(id(self)))[:10]}'
+        return f'{self.var_prefix}_{str(self.var_suffix).zfill(2)}'
 
 
 @attr.s
@@ -174,6 +194,8 @@ class Token(Element):
     rights = attr.ib(factory=list)
     children = attr.ib(factory=list)
 
+    # parent=attr.ib(default=None)
+
     orth_phrase = attr.ib(default=None)
     orth_phrase_len = attr.ib(default=None)
     start = attr.ib(default=None)
@@ -189,6 +211,17 @@ class Token(Element):
             self.children = sorted(self.lefts + self.rights, key=lambda c: c.index_w)
         self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_w)
 
+        counts = {}
+        var_counts = {}
+        for i, child in enumerate(self.subtree):
+            child.parent = self
+            counts.setdefault(repr(child.var_prefix), 0)
+            counts[repr(child.var_prefix)] += 1
+            var_counts[i] = counts[repr(child.var_prefix)]
+
+        for i, child in enumerate(self.subtree):
+            child.var_count = var_counts[i]
+
         self.orth_phrase = ''.join(
             child.text_with_ws for child in self.subtree
         ).strip()
@@ -196,11 +229,12 @@ class Token(Element):
         self.orth_phrase_len = len(self.orth_phrase)
         self.start = self.index_c
         self.end = self.index_c + len(self.orth or '')
-        self.index_from = self.index_w - 1,
+        self.index_from = self.index_w - 1
 
     def to_graph(self, g):
         props = {k: v for k, v in attr.asdict(self).items() if
-                 k not in ('lefts', 'rights', 'children')}
+                 k not in ('lefts', 'rights', 'children', 'parent')}
+
         self.vertex = make_token(g, **props)
 
         children_lat = (
@@ -329,26 +363,43 @@ class Container(Token):
 
     @property
     def var_prefix(self):
-        return '_'.join(c.var_prefix for c in self.contents + self.children)
+        children = '_'.join(c.var_prefix for c in self.contents + self.children)
+        return f'{type(self).__name__}({children})'
 
     def get_operator(self, stem):
         return getattr(stem, self._operator)
+
+    def get_select(self, stem):
+        if self.take == self.LONGEST:
+            return stem.select(Pop.all_, f'{self.var}_opt') \
+                .order(Scope.local).by('orth_phrase_len', Order.decr).limit(Scope.local, 1)
+        else:
+            return stem.select(Pop.first, f'{self.var}_opt')
 
     def get_subquery(self, stem, drct, rel):
         contents = [content.get_subquery(x, drct, rel) for content in self.contents]
         stem = self.get_operator(stem)(*contents).as_(self.var)
         stem = stem.select(self.var)
-        stem=self.get_subquery_children(stem)
+        stem = self.get_subquery_children(stem)
         return stem
+
 
 @attr.s
 class Not(Container):
     _operator = 'not_'
 
-    @property
-    def var_prefix(self):
-        children = '_'.join(c.var_prefix for c in self.contents + self.children)
-        return f'{type(self).__name__}({children})'
+@attr.s
+class Repeat(Container):
+    _operator = 'repeat'
+
+    def get_subquery(self, stem, drct, rel):
+        item = self.contents[0]
+        contents = item.get_subquery(x, drct, rel)
+        stem = self.get_operator(stem)(contents).until(x.loops().is_(1)).emit()
+        stem = stem.as_(self.var)
+        stem = stem.select(Pop.first, item.var).as_(item.var).select(self.var)
+        stem = self.get_subquery_children(stem)
+        return stem
 
 
 @attr.s
@@ -364,13 +415,6 @@ class Alternative(Union):
 
     take = attr.ib(default=FIRST)
 
-    def get_select(self, stem):
-        if self.take == self.LONGEST:
-            return stem.select(Pop.all_, f'{self.var}_opt') \
-                .order(Scope.local).by('orth_phrase_len', Order.decr).limit(Scope.local, 1)
-        else:
-            return stem.select(Pop.first, f'{self.var}_opt')
-
     def get_subquery(self, stem, drct, rel):
 
         stem = stem.as_(self.var)
@@ -382,8 +426,8 @@ class Alternative(Union):
             stem = stem.select(self.var)
 
         stem = self.get_select(stem)
-        stem=stem.as_(self.var)
-        stem=self.get_subquery_children(stem)
+        stem = stem.as_(self.var)
+        stem = self.get_subquery_children(stem)
         return stem
 
 

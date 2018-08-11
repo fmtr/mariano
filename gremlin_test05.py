@@ -43,116 +43,67 @@ def get_ids(verteces):
 
 
 
-result=g.V().has('lemma','love').as_('a').out('dep').has('lemma','jane').as_('a')\
-    .select(all_,'a').order(local).by('orth_phrase_len', decr).limit(local, 1)#.toList()
+#
+#
+# result=g.V().union(x.has('lemma','peter').as_('peter')).fold().unfold().select('peter')
+#
+# result=print(result.toList())
 
-print(result.toList())
-
-g.V().has(
+query=g.V().has(
     'lemma',
     'love'
 ).as_(
-    'love_51b13ef303'
-).as_(
-    'peter_jane_db43e66bde'
-).optional(
+    'love_95fb989a46'
+).repeat(
     x.out(
         'dep'
-    ).has(
-        'lemma',
-        'peter'
-    ).has(
-        'dep',
-        'nsubj'
     ).as_(
-        'peter_8190e0eabc'
-    )
-).as_(
-    'peter_jane_db43e66bde_opt'
-).select(
-    'peter_jane_db43e66bde'
-).optional(
-    x.out(
-        'dep'
-    ).has(
-        'lemma',
-        'jane'
-    ).has(
-        'dep',
-        'dobj'
-    ).as_(
-        'jane_850430bf00'
-    )
-).as_(
-    'peter_jane_db43e66bde_opt'
-).select(
-    'peter_jane_db43e66bde'
-).select(
-    Pop.all_,
-    'peter_jane_db43e66bde_opt'
-).order(
-    Scope.local
-).by(
-    'orth_phrase_len',
-    Order.decr
-).limit(
-    Scope.local,
-    1
-).as_(
-    'peter_jane_db43e66bde'
-).select(
-    'love_51b13ef303'
+        '*Token*_148dbae539'
+    ).simplePath()
+).emit().select(
+    'love_95fb989a46'
 ).choose(
     x.select(
-        'love_51b13ef303'
+        'love_95fb989a46'
     ),
     x.select(
-        'love_51b13ef303'
+        'love_95fb989a46'
     ),
     x.constant(
         []
     ).as_(
-        'love_51b13ef303'
+        'love_95fb989a46'
     )
 ).choose(
     x.select(
-        'peter_jane_db43e66bde'
+        '*Token*_b12a3a7001'
     ),
     x.select(
-        'peter_jane_db43e66bde'
+        '*Token*_b12a3a7001'
     ),
     x.constant(
         []
     ).as_(
-        'peter_jane_db43e66bde'
+        '*Token*_b12a3a7001'
     )
 ).choose(
     x.select(
-        'peter_8190e0eabc'
+        '*Token*_148dbae539'
     ),
     x.select(
-        'peter_8190e0eabc'
+        '*Token*_148dbae539'
     ),
     x.constant(
         []
     ).as_(
-        'peter_8190e0eabc'
-    )
-).choose(
-    x.select(
-        'jane_850430bf00'
-    ),
-    x.select(
-        'jane_850430bf00'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'jane_850430bf00'
+        '*Token*_148dbae539'
     )
 ).select(
-    'love_51b13ef303',
-    'peter_jane_db43e66bde',
-    'peter_8190e0eabc',
-    'jane_850430bf00'
+    'love_95fb989a46',
+    '*Token*_b12a3a7001',
+    '*Token*_148dbae539'
 )
+results=query.toList()
+print(results)
+results
+g
