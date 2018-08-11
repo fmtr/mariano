@@ -20,8 +20,8 @@ Peter loves football.
 Peter loves thin Jane.
 Peter loves hot curry.
 Phil hates grim London.
-Mike avoids London.
-
+Mike dislikes London.
+Peter loves rugby, cakes and nice beer.
 """.strip().splitlines()
 document = ' '.join(document)
 #Peter loves rugby, cakes and nice beer.

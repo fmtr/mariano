@@ -21,7 +21,7 @@ def check_results(obj_query, request, msg=None):
 
     if results:
         results = pd.DataFrame(results)
-        results = results[sorted(list(results.columns))]
+        results = results[sorted(list([c.var for c in obj_query.subtree]))]
         results = results.sort_values(by=list(results.columns))
 
         csv_text_actual = results.to_csv(encoding='UTF8', index=False)
