@@ -1,0 +1,94 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().union(
+    x.has(
+        'lemma',
+        'peter'
+    ).has(
+        'dep',
+        'nsubj'
+    ).as_(
+        'peter_01'
+    ),
+    x.has(
+        'lemma',
+        'jane'
+    ).has(
+        'dep',
+        'dobj'
+    ).as_(
+        'jane_01'
+    )
+).as_(
+    'Union(peter_jane_thin)_01'
+).select(
+    'Union(peter_jane_thin)_01'
+).out(
+    'dep'
+).has(
+    'lemma',
+    'thin'
+).has(
+    'dep',
+    'amod'
+).as_(
+    'thin_01'
+).select(
+    'Union(peter_jane_thin)_01'
+).choose(
+    x.select(
+        'Union(peter_jane_thin)_01'
+    ),
+    x.select(
+        'Union(peter_jane_thin)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Union(peter_jane_thin)_01'
+    )
+).choose(
+    x.select(
+        'peter_01'
+    ),
+    x.select(
+        'peter_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_01'
+    )
+).choose(
+    x.select(
+        'jane_01'
+    ),
+    x.select(
+        'jane_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'jane_01'
+    )
+).choose(
+    x.select(
+        'thin_01'
+    ),
+    x.select(
+        'thin_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'thin_01'
+    )
+).select(
+    'Union(peter_jane_thin)_01',
+    'peter_01',
+    'jane_01',
+    'thin_01'
+)

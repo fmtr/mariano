@@ -1,0 +1,179 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().not_(
+    x.union(
+        x.has(
+            'lemma',
+            'peter'
+        ).has(
+            'dep',
+            'nsubj'
+        ).as_(
+            'peter_01'
+        ),
+        x.has(
+            'lemma',
+            'jane'
+        ).has(
+            'dep',
+            'dobj'
+        ).as_(
+            'jane_01'
+        ),
+        x.has(
+            'lemma',
+            'amanda'
+        ).has(
+            'dep',
+            'dobj'
+        ).as_(
+            'amanda_01'
+        ),
+        x.has(
+            'lemma',
+            'curry'
+        ).has(
+            'dep',
+            'dobj'
+        ).as_(
+            'curry_01'
+        ).out(
+            'dep'
+        ).has(
+            'lemma',
+            'hot'
+        ).has(
+            'dep',
+            'amod'
+        ).as_(
+            'hot_01'
+        ).select(
+            'curry_01'
+        ),
+        x.has(
+            'lemma',
+            'mike'
+        ).has(
+            'dep',
+            'nsubj'
+        ).as_(
+            'mike_01'
+        )
+    ).as_(
+        'Union(peter_jane_amanda_curry_mike)_01'
+    ).select(
+        'Union(peter_jane_amanda_curry_mike)_01'
+    )
+).as_(
+    'Not(Union(peter_jane_amanda_curry_mike))_01'
+).select(
+    'Not(Union(peter_jane_amanda_curry_mike))_01'
+).choose(
+    x.select(
+        'Not(Union(peter_jane_amanda_curry_mike))_01'
+    ),
+    x.select(
+        'Not(Union(peter_jane_amanda_curry_mike))_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Not(Union(peter_jane_amanda_curry_mike))_01'
+    )
+).choose(
+    x.select(
+        'Union(peter_jane_amanda_curry_mike)_01'
+    ),
+    x.select(
+        'Union(peter_jane_amanda_curry_mike)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Union(peter_jane_amanda_curry_mike)_01'
+    )
+).choose(
+    x.select(
+        'peter_01'
+    ),
+    x.select(
+        'peter_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_01'
+    )
+).choose(
+    x.select(
+        'jane_01'
+    ),
+    x.select(
+        'jane_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'jane_01'
+    )
+).choose(
+    x.select(
+        'amanda_01'
+    ),
+    x.select(
+        'amanda_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'amanda_01'
+    )
+).choose(
+    x.select(
+        'curry_01'
+    ),
+    x.select(
+        'curry_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'curry_01'
+    )
+).choose(
+    x.select(
+        'hot_01'
+    ),
+    x.select(
+        'hot_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'hot_01'
+    )
+).choose(
+    x.select(
+        'mike_01'
+    ),
+    x.select(
+        'mike_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'mike_01'
+    )
+).select(
+    'Not(Union(peter_jane_amanda_curry_mike))_01',
+    'Union(peter_jane_amanda_curry_mike)_01',
+    'peter_01',
+    'jane_01',
+    'amanda_01',
+    'curry_01',
+    'hot_01',
+    'mike_01'
+)

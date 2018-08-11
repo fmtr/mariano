@@ -1,0 +1,110 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().as_(
+    '*Token*_01'
+).as_(
+    'Alternative(peter_jane)_01'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'peter'
+    ).has(
+        'dep',
+        'nsubj'
+    ).as_(
+        'peter_01'
+    ).as_(
+        'Alternative(peter_jane)_01_opt'
+    )
+).select(
+    'Alternative(peter_jane)_01'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'jane'
+    ).has(
+        'dep',
+        'dobj'
+    ).as_(
+        'jane_01'
+    ).as_(
+        'Alternative(peter_jane)_01_opt'
+    )
+).select(
+    'Alternative(peter_jane)_01'
+).select(
+    Pop.all_,
+    'Alternative(peter_jane)_01_opt'
+).order(
+    Scope.local
+).by(
+    'orth_phrase_len',
+    Order.decr
+).limit(
+    Scope.local,
+    1
+).as_(
+    'Alternative(peter_jane)_01'
+).select(
+    '*Token*_01'
+).choose(
+    x.select(
+        '*Token*_01'
+    ),
+    x.select(
+        '*Token*_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        '*Token*_01'
+    )
+).choose(
+    x.select(
+        'Alternative(peter_jane)_01'
+    ),
+    x.select(
+        'Alternative(peter_jane)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Alternative(peter_jane)_01'
+    )
+).choose(
+    x.select(
+        'peter_01'
+    ),
+    x.select(
+        'peter_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_01'
+    )
+).choose(
+    x.select(
+        'jane_01'
+    ),
+    x.select(
+        'jane_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'jane_01'
+    )
+).select(
+    '*Token*_01',
+    'Alternative(peter_jane)_01',
+    'peter_01',
+    'jane_01'
+)

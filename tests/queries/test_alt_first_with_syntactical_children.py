@@ -1,0 +1,130 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().has(
+    'lemma',
+    'love'
+).as_(
+    'love_01'
+).as_(
+    'Alternative(peter_jane_thin)_01'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'peter'
+    ).has(
+        'dep',
+        'nsubj'
+    ).as_(
+        'peter_01'
+    ).as_(
+        'Alternative(peter_jane_thin)_01_opt'
+    )
+).select(
+    'Alternative(peter_jane_thin)_01'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'jane'
+    ).has(
+        'dep',
+        'dobj'
+    ).as_(
+        'jane_01'
+    ).as_(
+        'Alternative(peter_jane_thin)_01_opt'
+    )
+).select(
+    'Alternative(peter_jane_thin)_01'
+).select(
+    Pop.first,
+    'Alternative(peter_jane_thin)_01_opt'
+).as_(
+    'Alternative(peter_jane_thin)_01'
+).out(
+    'dep'
+).has(
+    'lemma',
+    'thin'
+).has(
+    'dep',
+    'amod'
+).as_(
+    'thin_01'
+).select(
+    'Alternative(peter_jane_thin)_01'
+).select(
+    'love_01'
+).choose(
+    x.select(
+        'love_01'
+    ),
+    x.select(
+        'love_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'love_01'
+    )
+).choose(
+    x.select(
+        'Alternative(peter_jane_thin)_01'
+    ),
+    x.select(
+        'Alternative(peter_jane_thin)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Alternative(peter_jane_thin)_01'
+    )
+).choose(
+    x.select(
+        'peter_01'
+    ),
+    x.select(
+        'peter_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_01'
+    )
+).choose(
+    x.select(
+        'jane_01'
+    ),
+    x.select(
+        'jane_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'jane_01'
+    )
+).choose(
+    x.select(
+        'thin_01'
+    ),
+    x.select(
+        'thin_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'thin_01'
+    )
+).select(
+    'love_01',
+    'Alternative(peter_jane_thin)_01',
+    'peter_01',
+    'jane_01',
+    'thin_01'
+)

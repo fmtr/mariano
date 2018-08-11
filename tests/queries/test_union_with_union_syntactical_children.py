@@ -1,0 +1,134 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().union(
+    x.has(
+        'lemma',
+        'curry'
+    ).as_(
+        'curry_01'
+    ),
+    x.has(
+        'lemma',
+        'jane'
+    ).has(
+        'dep',
+        'dobj'
+    ).as_(
+        'jane_01'
+    )
+).as_(
+    'Union(curry_jane_Union(thin_hot))_01'
+).select(
+    'Union(curry_jane_Union(thin_hot))_01'
+).union(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'thin'
+    ).has(
+        'dep',
+        'amod'
+    ).as_(
+        'thin_01'
+    ),
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'hot'
+    ).has(
+        'dep',
+        'amod'
+    ).as_(
+        'hot_01'
+    )
+).as_(
+    'Union(thin_hot)_01'
+).select(
+    'Union(thin_hot)_01'
+).select(
+    'Union(curry_jane_Union(thin_hot))_01'
+).choose(
+    x.select(
+        'Union(curry_jane_Union(thin_hot))_01'
+    ),
+    x.select(
+        'Union(curry_jane_Union(thin_hot))_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Union(curry_jane_Union(thin_hot))_01'
+    )
+).choose(
+    x.select(
+        'curry_01'
+    ),
+    x.select(
+        'curry_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'curry_01'
+    )
+).choose(
+    x.select(
+        'jane_01'
+    ),
+    x.select(
+        'jane_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'jane_01'
+    )
+).choose(
+    x.select(
+        'Union(thin_hot)_01'
+    ),
+    x.select(
+        'Union(thin_hot)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Union(thin_hot)_01'
+    )
+).choose(
+    x.select(
+        'thin_01'
+    ),
+    x.select(
+        'thin_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'thin_01'
+    )
+).choose(
+    x.select(
+        'hot_01'
+    ),
+    x.select(
+        'hot_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'hot_01'
+    )
+).select(
+    'Union(curry_jane_Union(thin_hot))_01',
+    'curry_01',
+    'jane_01',
+    'Union(thin_hot)_01',
+    'thin_01',
+    'hot_01'
+)

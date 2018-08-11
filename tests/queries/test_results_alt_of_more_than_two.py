@@ -1,0 +1,160 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().as_(
+    '*Token*_01'
+).as_(
+    'Alternative(amanda_mike_peter_football)_01'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'amanda'
+    ).has(
+        'dep',
+        'dobj'
+    ).as_(
+        'amanda_01'
+    ).as_(
+        'Alternative(amanda_mike_peter_football)_01_opt'
+    )
+).select(
+    'Alternative(amanda_mike_peter_football)_01'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'mike'
+    ).has(
+        'dep',
+        'nsubj'
+    ).as_(
+        'mike_01'
+    ).as_(
+        'Alternative(amanda_mike_peter_football)_01_opt'
+    )
+).select(
+    'Alternative(amanda_mike_peter_football)_01'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'peter'
+    ).has(
+        'dep',
+        'nsubj'
+    ).as_(
+        'peter_01'
+    ).as_(
+        'Alternative(amanda_mike_peter_football)_01_opt'
+    )
+).select(
+    'Alternative(amanda_mike_peter_football)_01'
+).optional(
+    x.out(
+        'dep'
+    ).has(
+        'lemma',
+        'football'
+    ).has(
+        'dep',
+        'dobj'
+    ).as_(
+        'football_01'
+    ).as_(
+        'Alternative(amanda_mike_peter_football)_01_opt'
+    )
+).select(
+    'Alternative(amanda_mike_peter_football)_01'
+).select(
+    Pop.first,
+    'Alternative(amanda_mike_peter_football)_01_opt'
+).as_(
+    'Alternative(amanda_mike_peter_football)_01'
+).select(
+    '*Token*_01'
+).choose(
+    x.select(
+        '*Token*_01'
+    ),
+    x.select(
+        '*Token*_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        '*Token*_01'
+    )
+).choose(
+    x.select(
+        'Alternative(amanda_mike_peter_football)_01'
+    ),
+    x.select(
+        'Alternative(amanda_mike_peter_football)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Alternative(amanda_mike_peter_football)_01'
+    )
+).choose(
+    x.select(
+        'amanda_01'
+    ),
+    x.select(
+        'amanda_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'amanda_01'
+    )
+).choose(
+    x.select(
+        'mike_01'
+    ),
+    x.select(
+        'mike_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'mike_01'
+    )
+).choose(
+    x.select(
+        'peter_01'
+    ),
+    x.select(
+        'peter_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_01'
+    )
+).choose(
+    x.select(
+        'football_01'
+    ),
+    x.select(
+        'football_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'football_01'
+    )
+).select(
+    '*Token*_01',
+    'Alternative(amanda_mike_peter_football)_01',
+    'amanda_01',
+    'mike_01',
+    'peter_01',
+    'football_01'
+)

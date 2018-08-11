@@ -1,0 +1,91 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().not_(
+    x.has(
+        'lemma',
+        'love'
+    ).as_(
+        'love_01'
+    )
+).as_(
+    'Not(love_mike_dobj)_01'
+).select(
+    'Not(love_mike_dobj)_01'
+).out(
+    'dep'
+).has(
+    'lemma',
+    'mike'
+).has(
+    'dep',
+    'nsubj'
+).as_(
+    'mike_01'
+).select(
+    'Not(love_mike_dobj)_01'
+).out(
+    'dep'
+).has(
+    'dep',
+    'dobj'
+).as_(
+    'dobj_01'
+).select(
+    'Not(love_mike_dobj)_01'
+).choose(
+    x.select(
+        'Not(love_mike_dobj)_01'
+    ),
+    x.select(
+        'Not(love_mike_dobj)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Not(love_mike_dobj)_01'
+    )
+).choose(
+    x.select(
+        'love_01'
+    ),
+    x.select(
+        'love_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'love_01'
+    )
+).choose(
+    x.select(
+        'mike_01'
+    ),
+    x.select(
+        'mike_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'mike_01'
+    )
+).choose(
+    x.select(
+        'dobj_01'
+    ),
+    x.select(
+        'dobj_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'dobj_01'
+    )
+).select(
+    'Not(love_mike_dobj)_01',
+    'love_01',
+    'mike_01',
+    'dobj_01'
+)

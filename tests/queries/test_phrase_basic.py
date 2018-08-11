@@ -1,0 +1,111 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().has(
+    'lemma',
+    'peter'
+).has(
+    'dep',
+    'nsubj'
+).as_(
+    'peter_01'
+).out(
+    'seq'
+).has(
+    'lemma',
+    'love'
+).as_(
+    'love_01'
+).out(
+    'seq'
+).has(
+    'lemma',
+    'thin'
+).has(
+    'dep',
+    'amod'
+).as_(
+    'thin_01'
+).out(
+    'seq'
+).has(
+    'lemma',
+    'jane'
+).has(
+    'dep',
+    'dobj'
+).as_(
+    'jane_01'
+).select(
+    'peter_01'
+).as_(
+    'Phrase(peter_love_thin_jane)_01'
+).choose(
+    x.select(
+        'Phrase(peter_love_thin_jane)_01'
+    ),
+    x.select(
+        'Phrase(peter_love_thin_jane)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Phrase(peter_love_thin_jane)_01'
+    )
+).choose(
+    x.select(
+        'peter_01'
+    ),
+    x.select(
+        'peter_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'peter_01'
+    )
+).choose(
+    x.select(
+        'love_01'
+    ),
+    x.select(
+        'love_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'love_01'
+    )
+).choose(
+    x.select(
+        'thin_01'
+    ),
+    x.select(
+        'thin_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'thin_01'
+    )
+).choose(
+    x.select(
+        'jane_01'
+    ),
+    x.select(
+        'jane_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'jane_01'
+    )
+).select(
+    'Phrase(peter_love_thin_jane)_01',
+    'peter_01',
+    'love_01',
+    'thin_01',
+    'jane_01'
+)
