@@ -1,0 +1,16 @@
+{
+  "test_alts.py::test_lone_alt": true,
+  "test_alts.py::test_results_not_token": true,
+  "test_tokens.py::test_alt_longest_with_syntactical_children": true,
+  "test_tokens.py::test_alt_take_longest": true,
+  "test_tokens.py::test_not_with_syntactical_children": true,
+  "test_tokens.py::test_results_alt": true,
+  "test_tokens.py::test_results_alt_of_more_than_two": true,
+  "test_tokens.py::test_results_nested_alt_union": true,
+  "test_tokens.py::test_results_not_union": true,
+  "test_tokens.py::test_results_union": true,
+  "test_tokens.py::test_root_alt": true,
+  "test_tokens.py::test_root_union": true,
+  "test_tokens.py::test_union_with_syntactical_children": true,
+  "test_tokens.py::test_union_with_union_syntactical_children": true
+}
