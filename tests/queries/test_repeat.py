@@ -16,7 +16,7 @@ g.V().has(
     )
 ).until(
     x.loops().is_(
-        1
+        100
     )
 ).emit().as_(
     'Repeat(*Token*_ADJ)_01'

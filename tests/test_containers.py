@@ -2,6 +2,8 @@ import search
 
 from tests.tools import compare_results
 
+
+
 loves = search.Token(lemma='love')
 peter = search.Token(lemma='peter', dep='nsubj')
 mike = search.Token(lemma='mike', dep='nsubj')

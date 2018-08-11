@@ -5,11 +5,11 @@ from graph import g
 from tests.config import ACCEPT_RESULTS
 from tools import to_python
 
-TEST_DIR=Path(__file__).resolve().parent
+TEST_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = TEST_DIR / 'results'
 QUERIES_DIR = TEST_DIR / 'queries'
 
-QUERY_HEADER="""
+QUERY_HEADER = """
 from graph import g
 from gremlin_python.process.graph_traversal import __ as x
 from gremlin_python.process.traversal import P, Pop, Scope, Order
@@ -17,47 +17,55 @@ from gremlin_python.process.traversal import P, Pop, Scope, Order
 {query}
 """
 
-def compare_results(obj_query, request, msg=None):
-    results = obj_query.get_results_vms(g)
+
+def results_to_df(results, obj_query):
     results = [
         {k:
-             f'{v.get("orth")}_({v.get("index_w")}:{v.get("start")},{v.get("end")})' if v else None
+             f'{v.get("orth")}_({v.get("index_w")}:{v.get("start")},{v.get("end")})' if v else pd.np.nan
          for k, v in result.items()
          }
         for result in results
     ]
-
-    path_query = (QUERIES_DIR / request.node.name).with_suffix('.py')
-    query_text_actual=QUERY_HEADER.format(query=to_python(obj_query.get_query(g)))
-
-    path_results = (RESULTS_DIR / request.node.name).with_suffix('.csv')
-
 
     if results:
         results = pd.DataFrame(results)
         results = results[sorted(list([c.var for c in obj_query.subtree]))]
         results = results.sort_values(by=list(results.columns))
 
-        csv_text_actual = results.to_csv(encoding='UTF8', index=False)
+        # df = results.to_csv(encoding='UTF8', index=False)
         # actual=pd.DataFrame(StringIO(csv_text_actual),index_col=False)
     else:
-        csv_text_actual = ''
+        results = None
 
-    if ACCEPT_RESULTS or not path_results.exists():
-        path_results.write_text(csv_text_actual, encoding='UTF8')
+    return results
 
+
+def compare_results(obj_query, request, msg=None):
+    # Query
+    path_query = (QUERIES_DIR / request.node.name).with_suffix('.py')
+    query_text_actual = QUERY_HEADER.format(query=to_python(obj_query.get_query(g)))
     if ACCEPT_RESULTS or not path_query.exists():
         path_query.write_text(query_text_actual, encoding='UTF8')
 
     query_text_expected = path_query.read_text(encoding='UTF8')
-    assert query_text_expected==query_text_actual
+    assert query_text_expected == query_text_actual
 
-    csv_text_expected = path_results.read_text(encoding='UTF8')
+    # Results
+    results_actual = obj_query.get_results_vms(g)
+    results_actual = results_to_df(results_actual, obj_query)
+    path_results = (RESULTS_DIR / request.node.name).with_suffix('.csv')
 
-    if not csv_text_expected == csv_text_actual:
-        for l1,l2 in zip_longest(csv_text_expected.splitlines(),csv_text_actual.splitlines()):
-            print(f'{l1} ||| {l2}')
+    if ACCEPT_RESULTS or not path_results.exists():
+        results_actual.to_csv(path_results, encoding='utf8', index=False)
 
-    assert csv_text_expected == csv_text_actual, [csv_text_expected, csv_text_actual]
+    if not path_results.read_text():
+        results_expected = None
+    else:
+        results_expected = pd.read_csv(path_results, index_col=False)
 
+    if results_expected is not None:
+        results_expected = results_expected.to_string(index=False)
+    if results_actual is not None:
+        results_actual = results_actual.to_string(index=False)
 
+    assert results_actual == results_expected
