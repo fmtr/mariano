@@ -4,6 +4,7 @@ from itertools import zip_longest
 from graph import g
 from tests.config import ACCEPT_RESULTS
 from tools import to_python
+from pytest import mark
 
 TEST_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = TEST_DIR / 'results'
@@ -17,6 +18,9 @@ from gremlin_python.process.traversal import P, Pop, Scope, Order
 {query}
 """
 
+
+def param_query(tr):
+    return mark.parametrize('func',[compare_query, compare_results])(tr)
 
 def results_to_df(results, obj_query):
     results = [
@@ -40,7 +44,7 @@ def results_to_df(results, obj_query):
     return results
 
 
-def compare_results(obj_query, request, msg=None):
+def compare_query(obj_query, request, msg=None):
     # Query
     path_query = (QUERIES_DIR / request.node.name).with_suffix('.py')
     query_text_actual = QUERY_HEADER.format(query=to_python(obj_query.get_query(g)))
@@ -50,13 +54,17 @@ def compare_results(obj_query, request, msg=None):
     query_text_expected = path_query.read_text(encoding='UTF8')
     assert query_text_expected == query_text_actual
 
+def compare_results(obj_query, request, msg=None):
     # Results
     results_actual = obj_query.get_results_vms(g)
     results_actual = results_to_df(results_actual, obj_query)
     path_results = (RESULTS_DIR / request.node.name).with_suffix('.csv')
 
     if ACCEPT_RESULTS or not path_results.exists():
-        results_actual.to_csv(path_results, encoding='utf8', index=False)
+        if results_actual is not None:
+            results_actual.to_csv(path_results, encoding='utf8', index=False)
+        else:
+            path_results.write_text('')
 
     if not path_results.read_text():
         results_expected = None
@@ -68,4 +76,4 @@ def compare_results(obj_query, request, msg=None):
     if results_actual is not None:
         results_actual = results_actual.to_string(index=False)
 
-    assert results_actual == results_expected
+    assert results_expected==results_actual

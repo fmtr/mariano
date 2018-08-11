@@ -1,6 +1,6 @@
 import search
 
-from tests.tools import compare_results
+from tests.tools import param_query
 
 loves = search.Token(lemma='love')
 peter = search.Token(lemma='peter', dep='nsubj')
@@ -14,54 +14,54 @@ curry = search.Token(lemma='curry', dep='dobj', lefts=[hot])
 dancing = search.Token(lemma='dancing', dep='dobj')
 
 
+@param_query
+def test_tokens_specific_01(request, func):
+    func(peter, request)
 
-def test_tokens_specific_01(request):
-    compare_results(peter, request)
+@param_query
+def test_tokens_specific_02(request, func):
+    func(jane, request)
 
-
-def test_tokens_specific_02(request):
-    compare_results(jane, request)
-
-
-def test_tokens_specific_03(request):
+@param_query
+def test_tokens_specific_03(request, func):
     query = search.Token(lemma='love')
-    compare_results(query, request)
+    func(query, request)
 
-
-def test_token_single_lemma_orth(request):
+@param_query
+def test_token_single_lemma_orth(request, func):
     query = search.Token(lemma='love', orth='loved')
-    compare_results(query, request)
+    func(query, request)
 
-
-def test_token_single_lemma_tag(request):
+@param_query
+def test_token_single_lemma_tag(request, func):
     query = search.Token(lemma='love', tag='VBZ')
-    compare_results(query, request)
+    func(query, request)
 
-
-def test_token_single_lemma_pos(request):
+@param_query
+def test_token_single_lemma_pos(request, func):
     query = search.Token(pos='VERB')
-    compare_results(query, request)
+    func(query, request)
 
-
-def test_token_single_lemma_dep(request):
+@param_query
+def test_token_single_lemma_dep(request, func):
     query = search.Token(dep='amod')
-    compare_results(query, request)
+    func(query, request)
 
-
-def test_token_dep_parent_pos_child(request):
+@param_query
+def test_token_dep_parent_pos_child(request, func):
     amod_parent = search.Token(lefts=[search.Token(dep='amod')])
     query = search.Token(pos='VERB', rights=[amod_parent])
-    compare_results(query, request)
+    func(query, request)
 
-
-def test_token_pos_propn(request):
+@param_query
+def test_token_pos_propn(request, func):
     query = search.Token(pos=['PROPN'])
-    compare_results(query, request)
+    func(query, request)
 
-
-def test_token_all_properties_unions(request):
+@param_query
+def test_token_all_properties_unions(request, func):
     query = search.Token(
         lemma=['peter', 'jane'], dep=['nsubj', 'dobj'], orth=['Peter', 'Jane'],
         pos=['NOUN', 'PROPN'], tag=['NNP', 'NNP']
     )
-    compare_results(query, request)
+    func(query, request)

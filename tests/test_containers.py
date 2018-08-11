@@ -1,8 +1,6 @@
 import search
 
-from tests.tools import compare_results
-
-
+from tests.tools import param_query
 
 loves = search.Token(lemma='love')
 peter = search.Token(lemma='peter', dep='nsubj')
@@ -15,106 +13,125 @@ hot = search.Token(lemma='hot', dep='amod')
 curry = search.Token(lemma='curry', dep='dobj', lefts=[hot])
 dancing = search.Token(lemma='dancing', dep='dobj')
 
-def test_results_not_union(request):
+
+@param_query
+def test_results_not_union(request, func):
     union = search.Union(contents=[peter, jane, amanda, curry, mike])
     query = search.Not(contents=[union])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_results_union(request):
+@param_query
+def test_results_union(request, func):
     union = search.Union(contents=[peter, jane])
     query = search.Token(children=[union])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_root_alt(request):
+@param_query
+def test_root_alt(request, func):
     query = search.Alternative(contents=[peter, jane])
-    #from graph import g
-    #vms=query.get_results_vms(g)
-    #results=query.get_results(g)
-    compare_results(query, request)
+    # from graph import g
+    # vms=query.get_results_vms(g)
+    # results=query.get_results(g)
+    func(query, request)
 
 
-def test_root_union(request):
+@param_query
+def test_root_union(request, func):
     query = search.Union(contents=[peter, jane])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_results_alt(request):
+@param_query
+def test_results_alt(request, func):
     union = search.Alternative(contents=[peter, jane])
     query = search.Token(children=[union])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_alt_take_longest(request):
+@param_query
+def test_alt_take_longest(request, func):
     alt = search.Alternative(contents=[peter, jane], take=search.Alternative.LONGEST)
     query = search.Token(children=[alt])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_results_alt_of_more_than_two(request):
+@param_query
+def test_results_alt_of_more_than_two(request, func):
     union = search.Alternative(contents=[amanda, mike, peter, football])
     query = search.Token(children=[union])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_union_with_syntactical_children(request):
+@param_query
+def test_union_with_syntactical_children(request, func):
     query = search.Union(contents=[peter, jane], children=[thin])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_union_with_union_syntactical_children(request):
+@param_query
+def test_union_with_union_syntactical_children(request, func):
     curry = search.Token(lemma='curry')
     union = search.Union(contents=[thin, hot])
     query = search.Union(contents=[curry, jane], children=[union])
-    compare_results(query, request)
+    func(query, request)
 
-def test_alt_longest_with_syntactical_children(request):
+
+@param_query
+def test_alt_longest_with_syntactical_children(request, func):
     query = search.Alternative(contents=[peter, jane], children=[thin],
                                take=search.Alternative.LONGEST)
 
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_alt_first_with_syntactical_children(request):
+@param_query
+def test_alt_first_with_syntactical_children(request, func):
     alt = search.Alternative(contents=[peter, jane], children=[thin],
                              take=search.Alternative.FIRST)
     query = search.Token(lemma='love', children=[alt])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_not_with_syntactical_children(request):
+@param_query
+def test_not_with_syntactical_children(request, func):
     love = search.Token(lemma='love')
     dobj = search.Token(dep='dobj')
     query = search.Not(contents=[love], children=[mike, dobj])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_results_nested_alt_union(request):
+@param_query
+def test_results_nested_alt_union(request, func):
     union = search.Alternative(contents=[jane, search.Union(contents=[curry, football, peter])])
     query = search.Token(children=[union])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_phrase_basic(request):
+@param_query
+def test_phrase_basic(request, func):
     query = search.Phrase(contents=[peter, loves, thin, jane])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_phrase_in_token(request):
+@param_query
+def test_phrase_in_token(request, func):
     thin_jane = search.Phrase(contents=[thin, jane], head=jane)
     query = search.Token(lemma='love', children=[peter, thin_jane])
-    compare_results(query, request)
+    func(query, request)
 
 
-def test_repeat(request):
+@param_query
+def test_repeat(request, func):
     query = search.Token(
         lemma='love',
+
         children=[
             search.Repeat(
-                contents=[search.Token()], children=[search.Token(pos='ADJ')]
+                contents=[search.Token()], children=[search.Token(pos='ADJ')],
+                limit = 100,
             )
         ]
     )
-
-    compare_results(query, request)
+    func(query, request)

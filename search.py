@@ -395,10 +395,12 @@ class Not(Container):
 class Repeat(Container):
     _operator = 'repeat'
 
+    limit=attr.ib(default=False, converter=int)
+
     def get_subquery(self, stem, drct, rel):
         item = self.contents[0]
         contents = item.get_subquery(x, drct, rel)
-        stem = self.get_operator(stem)(contents).until(x.loops().is_(100)).emit()
+        stem = self.get_operator(stem)(contents).times(self.limit).emit()
         stem = stem.as_(self.var)
         stem = stem.select(Pop.first, item.var).as_(item.var).select(self.var)
         stem = self.get_subquery_children(stem)

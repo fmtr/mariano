@@ -1,6 +1,8 @@
 {
   "test_alts.py::test_lone_alt": true,
   "test_alts.py::test_results_not_token": true,
+  "test_containers.py::test_repeat": true,
+  "test_containers.py::test_repeat[compare_query]": true,
   "test_tokens.py::test_alt_longest_with_syntactical_children": true,
   "test_tokens.py::test_alt_take_longest": true,
   "test_tokens.py::test_not_with_syntactical_children": true,
