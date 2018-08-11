@@ -11,7 +11,7 @@ def check_results(obj_query, request, msg=None):
     results = obj_query.get_results_vms(g)
     results = [
         {k:
-             f'{v.get("orth")}_({v.get("index_w")}:{v.get("start")},{v.get("end")})'
+             f'{v.get("orth")}_({v.get("index_w")}:{v.get("start")},{v.get("end")})' if v else None
          for k, v in result.items()
          }
         for result in results
