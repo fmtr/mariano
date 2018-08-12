@@ -437,6 +437,11 @@ class Not(ContainerSingleton):
 
 
 @attr.s
+class Optional(ContainerSingleton):
+    _operator = 'optional'
+
+
+@attr.s
 class Repeat(ContainerSingleton):
     _operator = 'repeat'
 
