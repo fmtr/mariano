@@ -355,6 +355,10 @@ class Document:
 
 @attr.s
 class Container(Token):
+    FIRST = 'first'
+    LAST = 'last'
+    LONGEST = 'longest'
+
     _operator = 'union'
 
     contents = attr.ib(factory=list)
@@ -374,8 +378,10 @@ class Container(Token):
         if self.take == self.LONGEST:
             return stem.select(Pop.all_, f'{self.var}_opt') \
                 .order(Scope.local).by('orth_phrase_len', Order.decr).limit(Scope.local, 1)
-        else:
+        elif self.take==self.FIRST:
             return stem.select(Pop.first, f'{self.var}_opt')
+        elif self.take==self.LAST:
+            return stem.select(Pop.last, f'{self.var}_opt')
 
     def get_subquery(self, stem, drct, rel):
         contents = [content.get_subquery(x, drct, rel) for content in self.contents]
@@ -400,14 +406,12 @@ class ContainerSingletonMixin():
 
 @attr.s
 class Repeat(ContainerSingletonMixin, Container):
-    FIRST = 'first'
-    LAST = 'last'
-    LONGEST = 'longest'
+
 
     _operator = 'repeat'
 
     limit = attr.ib(default=None)
-    take = attr.ib(default=FIRST)
+    take = attr.ib(default=Container.FIRST)
 
 
     def __attrs_post_init__(self):
@@ -418,7 +422,7 @@ class Repeat(ContainerSingletonMixin, Container):
         contents = self.item.get_subquery(x, drct, rel).as_(f'{self.var}_opt')
         stem = self.get_operator(stem)(contents)
         if self.limit:
-            stem=stem.times(self.limit or 100)
+            stem=stem.times(self.limit)
         stem=stem.emit()
         stem = stem.as_(self.var)
         stem = self.get_select(stem).as_(self.item.var).select(self.var)

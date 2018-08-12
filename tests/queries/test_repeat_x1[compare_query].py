@@ -1,0 +1,94 @@
+
+from graph import g
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Scope, Order
+
+g.V().has(
+    'lemma',
+    'love'
+).as_(
+    'love_01'
+).repeat(
+    x.out(
+        'dep'
+    ).as_(
+        '*Token*_01'
+    ).as_(
+        'Repeat(*Token*_ADJ)_01_opt'
+    )
+).times(
+    1
+).emit().as_(
+    'Repeat(*Token*_ADJ)_01'
+).select(
+    Pop.first,
+    'Repeat(*Token*_ADJ)_01_opt'
+).as_(
+    '*Token*_01'
+).select(
+    'Repeat(*Token*_ADJ)_01'
+).out(
+    'dep'
+).has(
+    'pos',
+    'ADJ'
+).as_(
+    'ADJ_01'
+).select(
+    'Repeat(*Token*_ADJ)_01'
+).select(
+    'love_01'
+).choose(
+    x.select(
+        'love_01'
+    ),
+    x.select(
+        'love_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'love_01'
+    )
+).choose(
+    x.select(
+        'Repeat(*Token*_ADJ)_01'
+    ),
+    x.select(
+        'Repeat(*Token*_ADJ)_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'Repeat(*Token*_ADJ)_01'
+    )
+).choose(
+    x.select(
+        '*Token*_01'
+    ),
+    x.select(
+        '*Token*_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        '*Token*_01'
+    )
+).choose(
+    x.select(
+        'ADJ_01'
+    ),
+    x.select(
+        'ADJ_01'
+    ),
+    x.constant(
+        []
+    ).as_(
+        'ADJ_01'
+    )
+).select(
+    'love_01',
+    'Repeat(*Token*_ADJ)_01',
+    '*Token*_01',
+    'ADJ_01'
+)

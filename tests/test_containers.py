@@ -123,10 +123,9 @@ def test_phrase_in_token(request, func):
 
 
 @param_query
-def test_repeat(request, func):
+def test_repeat_unlimited(request, func):
     query = search.Token(
         lemma='love',
-
         children=[
             search.Repeat(
                 item=search.Token(), children=[search.Token(pos='ADJ')],
@@ -136,15 +135,30 @@ def test_repeat(request, func):
     )
     func(query, request)
 
+
 @param_query
-def test_test_no_ws_in_alt(request, func):
+def test_repeat_x1(request, func):
     query = search.Token(
         lemma='love',
-
         children=[
-            search.Alternative(
-                contents=[search.Token()], children=[search.Token(pos='ADJ')],
-                #limit = None,
+            search.Repeat(
+                item=search.Token(), children=[search.Token(pos='ADJ')],
+                limit = 1,
+            )
+        ]
+    )
+    func(query, request)
+
+
+@param_query
+def test_repeat_unlimited_take_last(request, func):
+    query = search.Token(
+        lemma='love',
+        children=[
+            search.Repeat(
+                item=search.Token(), children=[search.Token(pos='ADJ')],
+                limit = None,
+                take=search.Repeat.LAST
             )
         ]
     )
