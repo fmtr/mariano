@@ -1,19 +1,22 @@
 import pandas as pd
 from pathlib import Path
 from itertools import zip_longest
-from graph import g
+from graph import setup_graph
 from tests.config import ACCEPT_RESULTS
 from tools import to_python
 from pytest import mark
+
+g=setup_graph()
 
 TEST_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = TEST_DIR / 'results'
 QUERIES_DIR = TEST_DIR / 'queries'
 
 QUERY_HEADER = """
-from graph import g
+from graph import setup_graph
 from gremlin_python.process.graph_traversal import __ as x
 from gremlin_python.process.traversal import P, Pop, Scope, Order
+g = setup_graph()
 
 {query}
 """

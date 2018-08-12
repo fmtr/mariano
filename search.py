@@ -211,8 +211,8 @@ class Token(Element):
     start = attr.ib(default=None)
     end = attr.ib(default=None)
     index_from = attr.ib(default=None)
-    tense=attr.ib(default=None)
-    negated=attr.ib(default=None)
+    tense = attr.ib(default=None)
+    negated = attr.ib(default=None)
 
     def __attrs_post_init__(self):
 
@@ -243,7 +243,6 @@ class Token(Element):
         self.start = self.index_c
         self.end = self.index_c + len(self.orth or '')
         self.index_from = self.index_w - 1
-
 
     def to_graph(self, g):
         props = {k: v for k, v in attr.asdict(self).items() if
@@ -301,8 +300,8 @@ class Token(Element):
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
             tense=cls.TENSES.get(token.tag_),
-            negated=any(c.dep_=='neg' for c in token.children),
-            orth_lower = token.orth_.lower()
+            negated=any(c.dep_ == 'neg' for c in token.children),
+            orth_lower=token.orth_.lower()
         )
 
 
@@ -416,6 +415,7 @@ class ContainerSingletonMixin:
         self.contents = [self.item]
         Container.__attrs_post_init__(self)
 
+
 @attr.s
 class ContainerSingleton(ContainerSingletonMixin, Container):
     pass
@@ -424,6 +424,7 @@ class ContainerSingleton(ContainerSingletonMixin, Container):
 @attr.s
 class ContainerMultipleMixin:
     contents = attr.ib(factory=list)
+
 
 @attr.s
 class ContainerMultiple(ContainerMultipleMixin, Container):
@@ -462,7 +463,6 @@ class Union(ContainerMultiple):
 
 @attr.s
 class Alternative(ContainerMultiple):
-
     take = attr.ib(default=Container.FIRST)
 
     def get_subquery(self, stem, drct, rel):
