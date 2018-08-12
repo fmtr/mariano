@@ -11,6 +11,8 @@
   "test_containers.py::test_results_alt[compare_results]",
   "test_containers.py::test_alt_take_longest[compare_query]",
   "test_containers.py::test_alt_take_longest[compare_results]",
+  "test_containers.py::test_alt_take_longest_head[compare_query]",
+  "test_containers.py::test_alt_take_longest_head[compare_results]",
   "test_containers.py::test_results_alt_of_more_than_two[compare_query]",
   "test_containers.py::test_results_alt_of_more_than_two[compare_results]",
   "test_containers.py::test_union_with_syntactical_children[compare_query]",

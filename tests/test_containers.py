@@ -31,9 +31,6 @@ def test_results_union(request, func):
 @param_query
 def test_root_alt(request, func):
     query = search.Alternative(contents=[peter, jane])
-    # from graph import g
-    # vms=query.get_results_vms(g)
-    # results=query.get_results(g)
     func(query, request)
 
 
@@ -54,6 +51,12 @@ def test_results_alt(request, func):
 def test_alt_take_longest(request, func):
     alt = search.Alternative(contents=[peter, jane], take=search.Alternative.LONGEST)
     query = search.Token(children=[alt])
+    func(query, request)
+
+@param_query
+def test_alt_take_longest_head(request, func):
+    alt = search.Alternative(contents=[peter, jane], take=search.Alternative.LONGEST_HEAD)
+    query = search.Token(lemma='love',children=[alt])
     func(query, request)
 
 
