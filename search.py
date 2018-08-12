@@ -57,7 +57,7 @@ class Element:
 
     def get_vertex_alt(self, value):
 
-        if type(value) in {str, int, float, P}:
+        if type(value) in {str, int, float, P, bool}:
             return value
         else:
             if len(value) == 1:
@@ -68,7 +68,7 @@ class Element:
     def get_vertex_properties(self, stem):
 
         as_dict = attr.asdict(self)
-        keys = 'orth', 'lemma', 'tag', 'pos', 'dep', 'tense'
+        keys = 'orth', 'lemma', 'tag', 'pos', 'dep', 'tense', 'negated'
         as_dict = {k: v for k, v in as_dict.items() if v and k in keys}
         for k, v in as_dict.items():
             v = self.get_vertex_alt(v)
@@ -211,6 +211,7 @@ class Token(Element):
     end = attr.ib(default=None)
     index_from = attr.ib(default=None)
     tense=attr.ib(default=None)
+    negated=attr.ib(default=None)
 
     def __attrs_post_init__(self):
 
@@ -297,7 +298,8 @@ class Token(Element):
             index_w=token.i,
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
-            tense=cls.TENSES.get(token.tag_)
+            tense=cls.TENSES.get(token.tag_),
+            negated=any(c.dep_=='neg' for c in token.children)
         )
 
 

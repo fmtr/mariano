@@ -60,5 +60,7 @@
   "test_tokens.py::test_token_all_properties_unions[compare_query]",
   "test_tokens.py::test_token_all_properties_unions[compare_results]",
   "test_tokens.py::test_token_tense_past[compare_query]",
-  "test_tokens.py::test_token_tense_past[compare_results]"
+  "test_tokens.py::test_token_tense_past[compare_results]",
+  "test_tokens.py::test_token_negated[compare_query]",
+  "test_tokens.py::test_token_negated[compare_results]"
 ]

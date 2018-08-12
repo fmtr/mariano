@@ -70,3 +70,8 @@ def test_token_all_properties_unions(request, func):
 def test_token_tense_past(request, func):
     query = search.Token(tense='past')
     func(query, request)
+
+@param_query
+def test_token_negated(request, func):
+    query = search.Token(negated=True)
+    func(query, request)

@@ -15,7 +15,7 @@ def to_python(instructions):
 
     if instructions==[]:
         return '[]'
-    if type(instructions) in {P,Pop, Order, Scope, int}:
+    if type(instructions) in {P,Pop, Order, Scope, int, bool}:
         return str(instructions)
 
     command, args = instructions[0], instructions[1:]
@@ -33,7 +33,7 @@ def to_python(instructions):
                 new_args.append(f'P.{arg.operator}({repr(arg.other)}, {repr(arg.value)})')
             elif type(arg) is list and not arg:
                 new_args.append('[]')
-            elif type(arg) in {P,Pop, Order, Scope, int}:
+            elif type(arg) in {P,Pop, Order, Scope, int, bool}:
                 new_args.append(str(arg))
             else:
                 new_args.append(f'x.{to_python(arg)}')
