@@ -65,3 +65,8 @@ def test_token_all_properties_unions(request, func):
         pos=['NOUN', 'PROPN'], tag=['NNP', 'NNP']
     )
     func(query, request)
+
+@param_query
+def test_token_tense_past(request, func):
+    query = search.Token(tense='past')
+    func(query, request)

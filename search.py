@@ -30,7 +30,8 @@ def get_hash(s):
 def make_token(g, **kwargs):
     token = g.addV('token')
     for key, value in kwargs.items():
-        token.property(key, value)
+        if value is not None:
+            token.property(key, value)
     return token.next()
 
 
@@ -67,7 +68,7 @@ class Element:
     def get_vertex_properties(self, stem):
 
         as_dict = attr.asdict(self)
-        keys = 'orth', 'lemma', 'tag', 'pos', 'dep'
+        keys = 'orth', 'lemma', 'tag', 'pos', 'dep', 'tense'
         as_dict = {k: v for k, v in as_dict.items() if v and k in keys}
         for k, v in as_dict.items():
             v = self.get_vertex_alt(v)
@@ -183,6 +184,11 @@ class Element:
 
 @attr.s
 class Token(Element):
+    TENSES = {
+        'VB': 'present', 'VBD': 'past', 'VBG': 'present', 'VBN': 'past', 'VBP': 'present',
+        'VBZ': 'present'
+    }
+
     pos = attr.ib(default=None)
     tag = attr.ib(default=None)
     lemma = attr.ib(default=None)
@@ -204,6 +210,7 @@ class Token(Element):
     start = attr.ib(default=None)
     end = attr.ib(default=None)
     index_from = attr.ib(default=None)
+    tense=attr.ib(default=None)
 
     def __attrs_post_init__(self):
 
@@ -290,6 +297,7 @@ class Token(Element):
             index_w=token.i,
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
+            tense=cls.TENSES.get(token.tag_)
         )
 
 
