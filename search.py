@@ -204,6 +204,7 @@ class Token(Element):
 
     # parent=attr.ib(default=None)
 
+    orth_lower = attr.ib(default=None)
     orth_len = attr.ib(default=None)
     orth_phrase = attr.ib(default=None)
     orth_phrase_len = attr.ib(default=None)
@@ -242,6 +243,7 @@ class Token(Element):
         self.start = self.index_c
         self.end = self.index_c + len(self.orth or '')
         self.index_from = self.index_w - 1
+
 
     def to_graph(self, g):
         props = {k: v for k, v in attr.asdict(self).items() if
@@ -299,7 +301,8 @@ class Token(Element):
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
             tense=cls.TENSES.get(token.tag_),
-            negated=any(c.dep_=='neg' for c in token.children)
+            negated=any(c.dep_=='neg' for c in token.children),
+            orth_lower = token.orth_.lower()
         )
 
 
