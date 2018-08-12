@@ -33,7 +33,7 @@ def results_to_df(results, obj_query):
 
     if results:
         results = pd.DataFrame(results)
-        results = results[sorted(list([c.var for c in obj_query.subtree]))]
+        results = results[[c.var for c in obj_query.subtree]]
         results = results.sort_values(by=list(results.columns))
 
         # df = results.to_csv(encoding='UTF8', index=False)

@@ -1,7 +1,7 @@
-*Token*_01,Alternative(jane_Union(curry_football_peter))_01,Union(curry_football_peter)_01,curry_01,football_01,hot_01,jane_01,peter_01
-"loves_(14:70,75)","Peter_(13:64,69)","Peter_(13:64,69)",,,,,"Peter_(13:64,69)"
-"loves_(14:70,75)","curry_(16:80,85)","curry_(16:80,85)","curry_(16:80,85)",,"hot_(15:76,79)",,
-"loves_(28:139,144)","Peter_(27:133,138)","Peter_(27:133,138)",,,,,"Peter_(27:133,138)"
-"loves_(5:25,30)","Peter_(4:19,24)","Peter_(4:19,24)",,,,,"Peter_(4:19,24)"
-"loves_(5:25,30)","football_(6:31,39)","football_(6:31,39)",,"football_(6:31,39)",,,
-"loves_(9:47,52)","Jane_(11:58,62)","Peter_(8:41,46)",,,,"Jane_(11:58,62)","Peter_(8:41,46)"
+*Token*_01,Alternative(jane_Union(curry_football_peter))_01,jane_01,Union(curry_football_peter)_01,curry_01,hot_01,football_01,peter_01
+"loves_(14:70,75)","Peter_(13:64,69)",,"Peter_(13:64,69)",,,,"Peter_(13:64,69)"
+"loves_(14:70,75)","curry_(16:80,85)",,"curry_(16:80,85)","curry_(16:80,85)","hot_(15:76,79)",,
+"loves_(28:139,144)","Peter_(27:133,138)",,"Peter_(27:133,138)",,,,"Peter_(27:133,138)"
+"loves_(5:25,30)","Peter_(4:19,24)",,"Peter_(4:19,24)",,,,"Peter_(4:19,24)"
+"loves_(5:25,30)","football_(6:31,39)",,"football_(6:31,39)",,,"football_(6:31,39)",
+"loves_(9:47,52)","Jane_(11:58,62)","Jane_(11:58,62)","Peter_(8:41,46)",,,,"Peter_(8:41,46)"
