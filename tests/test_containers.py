@@ -129,8 +129,22 @@ def test_repeat(request, func):
 
         children=[
             search.Repeat(
+                item=search.Token(), children=[search.Token(pos='ADJ')],
+                limit = None,
+            )
+        ]
+    )
+    func(query, request)
+
+@param_query
+def test_test_no_ws_in_alt(request, func):
+    query = search.Token(
+        lemma='love',
+
+        children=[
+            search.Alternative(
                 contents=[search.Token()], children=[search.Token(pos='ADJ')],
-                limit = 100,
+                #limit = None,
             )
         ]
     )

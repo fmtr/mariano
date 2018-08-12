@@ -13,16 +13,14 @@ g.V().has(
         'dep'
     ).as_(
         '*Token*_01'
-    )
-).until(
-    x.loops().is_(
-        100
+    ).as_(
+        'Repeat(*Token*_ADJ)_01_opt'
     )
 ).emit().as_(
     'Repeat(*Token*_ADJ)_01'
 ).select(
     Pop.first,
-    '*Token*_01'
+    'Repeat(*Token*_ADJ)_01_opt'
 ).as_(
     '*Token*_01'
 ).select(

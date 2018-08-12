@@ -132,7 +132,7 @@ class Element:
             result_test = {}
             for k, v in result.items():
                 if not v:
-                    vm={}
+                    vm = {}
                 else:
                     vm = g.V(v).valueMap().toList()[0]
                 vm = {k: v[0] for k, v in vm.items()}
@@ -207,7 +207,7 @@ class Token(Element):
 
     def __attrs_post_init__(self):
 
-        if not self.text_with_ws:
+        if self.orth and not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
 
         if self.lefts + self.rights and not self.children:
@@ -226,7 +226,7 @@ class Token(Element):
             child.var_count = var_counts[i]
 
         self.orth_phrase = ''.join(
-            child.text_with_ws for child in self.subtree
+            child.text_with_ws or '' for child in self.subtree
         ).strip()
 
         self.orth_phrase_len = len(self.orth_phrase)
@@ -257,7 +257,6 @@ class Token(Element):
                     if cb.index_w <= ca.index_w:
                         continue
                     if ca.index_w == cb.index_w - 1:
-                        print(ca.orth, ca.index_w, cb.orth, cb.index_w)
                         make_dep(g, ca.vertex, 'seq', cb.vertex)
 
         return self.vertex
@@ -354,7 +353,6 @@ class Document:
 
         return cls.from_spacy(nlp(text))
 
-
 @attr.s
 class Container(Token):
     _operator = 'union'
@@ -391,19 +389,41 @@ class Container(Token):
 class Not(Container):
     _operator = 'not_'
 
+
 @attr.s
-class Repeat(Container):
+class ContainerSingletonMixin():
+
+    item=attr.ib()
+
+    def __attrs_post_init__(self):
+        self.contents = [self.item]
+
+@attr.s
+class Repeat(ContainerSingletonMixin, Container):
+    FIRST = 'first'
+    LAST = 'last'
+    LONGEST = 'longest'
+
     _operator = 'repeat'
 
-    limit=attr.ib(default=False, converter=int)
+    limit = attr.ib(default=None)
+    take = attr.ib(default=FIRST)
+
+
+    def __attrs_post_init__(self):
+        self.contents = [self.item]
+        Container.__attrs_post_init__(self)
 
     def get_subquery(self, stem, drct, rel):
-        item = self.contents[0]
-        contents = item.get_subquery(x, drct, rel)
-        stem = self.get_operator(stem)(contents).times(self.limit).emit()
+        contents = self.item.get_subquery(x, drct, rel).as_(f'{self.var}_opt')
+        stem = self.get_operator(stem)(contents)
+        if self.limit:
+            stem=stem.times(self.limit or 100)
+        stem=stem.emit()
         stem = stem.as_(self.var)
-        stem = stem.select(Pop.first, item.var).as_(item.var).select(self.var)
+        stem = self.get_select(stem).as_(self.item.var).select(self.var)
         stem = self.get_subquery_children(stem)
+
         return stem
 
 
