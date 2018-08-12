@@ -199,11 +199,13 @@ class Token(Element):
 
     # parent=attr.ib(default=None)
 
+    orth_len=attr.ib(default=None)
     orth_phrase = attr.ib(default=None)
     orth_phrase_len = attr.ib(default=None)
     start = attr.ib(default=None)
     end = attr.ib(default=None)
     index_from = attr.ib(default=None)
+
 
     def __attrs_post_init__(self):
 
@@ -230,6 +232,7 @@ class Token(Element):
         ).strip()
 
         self.orth_phrase_len = len(self.orth_phrase)
+        self.orth_len=len(self.orth or '')
         self.start = self.index_c
         self.end = self.index_c + len(self.orth or '')
         self.index_from = self.index_w - 1
@@ -353,13 +356,18 @@ class Document:
 
         return cls.from_spacy(nlp(text))
 
+
 @attr.s
 class Container(Token):
     FIRST = 'first'
     LAST = 'last'
     LONGEST = 'longest'
+    LONGEST_HEAD = 'longest_head'
+
+    _LONGEST_MAP = {LONGEST: 'orth_phrase_len', LONGEST_HEAD: 'orth_len'}
 
     _operator = 'union'
+    take = None
 
     contents = attr.ib(factory=list)
 
@@ -375,12 +383,13 @@ class Container(Token):
         return getattr(stem, self._operator)
 
     def get_select(self, stem):
-        if self.take == self.LONGEST:
+        if self.take in {self.LONGEST, self.LONGEST_HEAD}:
+            prop = self._LONGEST_MAP[self.take]
             return stem.select(Pop.all_, f'{self.var}_opt') \
-                .order(Scope.local).by('orth_phrase_len', Order.decr).limit(Scope.local, 1)
-        elif self.take==self.FIRST:
+                .order(Scope.local).by(prop, Order.decr).limit(Scope.local, 1)
+        elif self.take == self.FIRST:
             return stem.select(Pop.first, f'{self.var}_opt')
-        elif self.take==self.LAST:
+        elif self.take == self.LAST:
             return stem.select(Pop.last, f'{self.var}_opt')
 
     def get_subquery(self, stem, drct, rel):
@@ -398,21 +407,18 @@ class Not(Container):
 
 @attr.s
 class ContainerSingletonMixin():
-
-    item=attr.ib()
+    item = attr.ib()
 
     def __attrs_post_init__(self):
         self.contents = [self.item]
 
+
 @attr.s
 class Repeat(ContainerSingletonMixin, Container):
-
-
     _operator = 'repeat'
 
     limit = attr.ib(default=None)
     take = attr.ib(default=Container.FIRST)
-
 
     def __attrs_post_init__(self):
         self.contents = [self.item]
@@ -422,8 +428,8 @@ class Repeat(ContainerSingletonMixin, Container):
         contents = self.item.get_subquery(x, drct, rel).as_(f'{self.var}_opt')
         stem = self.get_operator(stem)(contents)
         if self.limit:
-            stem=stem.times(self.limit)
-        stem=stem.emit()
+            stem = stem.times(self.limit)
+        stem = stem.emit()
         stem = stem.as_(self.var)
         stem = self.get_select(stem).as_(self.item.var).select(self.var)
         stem = self.get_subquery_children(stem)

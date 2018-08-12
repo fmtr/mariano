@@ -35,6 +35,8 @@
   "test_containers.py::test_repeat_x1[compare_results]",
   "test_containers.py::test_repeat_unlimited_take_last[compare_query]",
   "test_containers.py::test_repeat_unlimited_take_last[compare_results]",
+  "test_containers.py::test_repeat_unlimited_take_longest[compare_query]",
+  "test_containers.py::test_repeat_unlimited_take_longest[compare_results]",
   "test_tokens.py::test_tokens_specific_01[compare_query]",
   "test_tokens.py::test_tokens_specific_01[compare_results]",
   "test_tokens.py::test_tokens_specific_02[compare_query]",

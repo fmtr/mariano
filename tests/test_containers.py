@@ -163,3 +163,17 @@ def test_repeat_unlimited_take_last(request, func):
         ]
     )
     func(query, request)
+
+@param_query
+def test_repeat_unlimited_take_longest(request, func):
+    query = search.Token(
+        lemma='love',
+        children=[
+            search.Repeat(
+                item=search.Token(), children=[search.Token(pos='ADJ')],
+                limit = None,
+                take=search.Repeat.LONGEST_HEAD
+            )
+        ]
+    )
+    func(query, request)
