@@ -361,7 +361,6 @@ class Container(Token):
     LAST = 'last'
     LONGEST = 'longest'
     LONGEST_HEAD = 'longest_head'
-
     _LONGEST_MAP = {LONGEST: 'orth_phrase_len', LONGEST_HEAD: 'orth_len'}
 
     _operator = 'union'
@@ -379,7 +378,7 @@ class Container(Token):
         return getattr(stem, self._operator)
 
     def get_select(self, stem):
-        if self.take in {self.LONGEST, self.LONGEST_HEAD}:
+        if self.take in self._LONGEST_MAP:
             prop = self._LONGEST_MAP[self.take]
             return stem.select(Pop.all_, f'{self.var}_opt') \
                 .order(Scope.local).by(prop, Order.decr).limit(Scope.local, 1)
@@ -404,19 +403,27 @@ class ContainerSingletonMixin:
         self.contents = [self.item]
         Container.__attrs_post_init__(self)
 
+@attr.s
+class ContainerSingleton(ContainerSingletonMixin, Container):
+    pass
+
 
 @attr.s
 class ContainerMultipleMixin:
     contents = attr.ib(factory=list)
 
+@attr.s
+class ContainerMultiple(ContainerMultipleMixin, Container):
+    pass
+
 
 @attr.s
-class Not(ContainerSingletonMixin, Container):
+class Not(ContainerSingleton):
     _operator = 'not_'
 
 
 @attr.s
-class Repeat(ContainerSingletonMixin, Container):
+class Repeat(ContainerSingleton):
     _operator = 'repeat'
 
     limit = attr.ib(default=None)
@@ -436,17 +443,14 @@ class Repeat(ContainerSingletonMixin, Container):
 
 
 @attr.s
-class Union(Container, ContainerMultipleMixin):
+class Union(ContainerMultiple):
     _operator = 'union'
 
 
 @attr.s
-class Alternative(Union, ContainerMultipleMixin):
-    FIRST = 'first'
-    LAST = 'last'
-    LONGEST = 'longest'
+class Alternative(ContainerMultiple):
 
-    take = attr.ib(default=FIRST)
+    take = attr.ib(default=Container.FIRST)
 
     def get_subquery(self, stem, drct, rel):
 
@@ -465,7 +469,7 @@ class Alternative(Union, ContainerMultipleMixin):
 
 
 @attr.s
-class Phrase(Container, ContainerMultipleMixin):
+class Phrase(ContainerMultiple):
     head = attr.ib(default=None)
 
     def get_head_index(self):
