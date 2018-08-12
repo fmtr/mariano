@@ -185,7 +185,6 @@ class Element:
 class Token(Element):
     pos = attr.ib(default=None)
     tag = attr.ib(default=None)
-    # lemma = attr.ib(factory=set, converter=lambda s: {s} if type(s) is not set else s)
     lemma = attr.ib(default=None)
 
     orth = attr.ib(default=None)
@@ -199,13 +198,12 @@ class Token(Element):
 
     # parent=attr.ib(default=None)
 
-    orth_len=attr.ib(default=None)
+    orth_len = attr.ib(default=None)
     orth_phrase = attr.ib(default=None)
     orth_phrase_len = attr.ib(default=None)
     start = attr.ib(default=None)
     end = attr.ib(default=None)
     index_from = attr.ib(default=None)
-
 
     def __attrs_post_init__(self):
 
@@ -232,7 +230,7 @@ class Token(Element):
         ).strip()
 
         self.orth_phrase_len = len(self.orth_phrase)
-        self.orth_len=len(self.orth or '')
+        self.orth_len = len(self.orth or '')
         self.start = self.index_c
         self.end = self.index_c + len(self.orth or '')
         self.index_from = self.index_w - 1
@@ -369,8 +367,6 @@ class Container(Token):
     _operator = 'union'
     take = None
 
-    contents = attr.ib(factory=list)
-
     def get_contents_children(self):
         return self.contents + self.children
 
@@ -401,16 +397,22 @@ class Container(Token):
 
 
 @attr.s
-class Not(Container):
-    _operator = 'not_'
-
-
-@attr.s
-class ContainerSingletonMixin():
+class ContainerSingletonMixin:
     item = attr.ib()
 
     def __attrs_post_init__(self):
         self.contents = [self.item]
+        Container.__attrs_post_init__(self)
+
+
+@attr.s
+class ContainerMultipleMixin:
+    contents = attr.ib(factory=list)
+
+
+@attr.s
+class Not(ContainerSingletonMixin, Container):
+    _operator = 'not_'
 
 
 @attr.s
@@ -419,10 +421,6 @@ class Repeat(ContainerSingletonMixin, Container):
 
     limit = attr.ib(default=None)
     take = attr.ib(default=Container.FIRST)
-
-    def __attrs_post_init__(self):
-        self.contents = [self.item]
-        Container.__attrs_post_init__(self)
 
     def get_subquery(self, stem, drct, rel):
         contents = self.item.get_subquery(x, drct, rel).as_(f'{self.var}_opt')
@@ -438,12 +436,12 @@ class Repeat(ContainerSingletonMixin, Container):
 
 
 @attr.s
-class Union(Container):
+class Union(Container, ContainerMultipleMixin):
     _operator = 'union'
 
 
 @attr.s
-class Alternative(Union):
+class Alternative(Union, ContainerMultipleMixin):
     FIRST = 'first'
     LAST = 'last'
     LONGEST = 'longest'
@@ -467,7 +465,7 @@ class Alternative(Union):
 
 
 @attr.s
-class Phrase(Container):
+class Phrase(Container, ContainerMultipleMixin):
     head = attr.ib(default=None)
 
     def get_head_index(self):

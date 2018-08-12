@@ -17,7 +17,7 @@ dancing = search.Token(lemma='dancing', dep='dobj')
 @param_query
 def test_results_not_union(request, func):
     union = search.Union(contents=[peter, jane, amanda, curry, mike])
-    query = search.Not(contents=[union])
+    query = search.Not(item=union)
     func(query, request)
 
 
@@ -101,7 +101,7 @@ def test_alt_first_with_syntactical_children(request, func):
 def test_not_with_syntactical_children(request, func):
     love = search.Token(lemma='love')
     dobj = search.Token(dep='dobj')
-    query = search.Not(contents=[love], children=[mike, dobj])
+    query = search.Not(item=love, children=[mike, dobj])
     func(query, request)
 
 
@@ -180,3 +180,4 @@ def test_repeat_unlimited_take_longest(request, func):
         ]
     )
     func(query, request)
+
