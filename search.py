@@ -5,6 +5,7 @@ from gremlin_python.process.traversal import Bytecode, P, T, Pop, Order, Scope
 from copy import deepcopy
 import hashlib
 from tools import to_python, flatten_instructions
+import pandas as pd
 
 
 def copy_traversal(t):
@@ -142,6 +143,23 @@ class Element:
 
         return results_test
 
+    def get_results_cols(self, g):
+
+        vms = self.get_results_vms(g)
+        cols = [child for child in self.subtree if child.name]
+        cols_map = {child.var: child for child in cols}
+        rows = [
+            {
+                cols_map[var].name: cols_map[var].output(vm)
+                for var, vm in row.items()
+                if var in cols_map
+            }
+            for row in vms
+        ]
+        df=pd.DataFrame(rows)
+        df=df[[child.name for child in cols]]
+        return df
+
     def get_results_test(self, g):
 
         results = self.get_results(g)
@@ -181,6 +199,13 @@ class Element:
     def var(self):
         return f'{self.var_prefix}_{str(self.var_suffix).zfill(2)}'
 
+    def __neg__(self):
+        return Not(item=self)
+
+    def __matmul__(self, other):
+        self.name = other
+        return self
+
 
 @attr.s
 class Token(Element):
@@ -214,6 +239,9 @@ class Token(Element):
     tense = attr.ib(default=None)
     negated = attr.ib(default=None)
 
+    name = attr.ib(default=None)
+    output = attr.ib(default=lambda vm: vm.get('orth_phrase'))
+
     def __attrs_post_init__(self):
 
         if self.orth and not self.text_with_ws:
@@ -246,7 +274,7 @@ class Token(Element):
 
     def to_graph(self, g):
         props = {k: v for k, v in attr.asdict(self).items() if
-                 k not in ('lefts', 'rights', 'children', 'parent')}
+                 k not in ('lefts', 'rights', 'children', 'parent', 'output')}
 
         self.vertex = make_token(g, **props)
 

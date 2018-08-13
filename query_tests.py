@@ -25,14 +25,31 @@ g = setup_graph(*docs)
 #     ]
 # )
 
-preps = verb(
-    children=[
-        lemma('art',pos='NOUN'),
-        word(
-            dep='prep',
-            children=[noun(dep='pobj')]
-        )
+# preps = verb(
+#     children=[
+#         lemma('art', pos='NOUN'),
+#         alt(
+#             word(
+#                 dep='prep',
+#                 children=[noun(dep='pobj')]
+#             ),
+#             neg(
+#                 word(
+#                     dep='prep',
+#                     children=[noun(dep='pobj')]
+#                 ),
+#             )
+#         )
+#     ]
+# )
+
+q=verb(
+    [
+        -(lemma('art') @ 'art'),
+        lemma('brian') @ 'brian'
     ]
 )
+from tools import to_python
+print(to_python(q.get_query(g)))
 
-results = preps.get_results_vms(g)
+results = q.get_results_cols(g)
