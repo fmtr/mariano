@@ -143,21 +143,31 @@ class Element:
 
         return results_test
 
+
+
     def get_results_cols(self, g):
+
+
+        from collections import OrderedDict
 
         vms = self.get_results_vms(g)
         cols = [child for child in self.subtree if child.name]
+        cols_name = list(OrderedDict.fromkeys([child.name for child in cols]))
         cols_map = {child.var: child for child in cols}
         rows = [
             {
                 cols_map[var].name: cols_map[var].output(vm)
                 for var, vm in row.items()
                 if var in cols_map
+                if cols_map[var].output(vm)
             }
             for row in vms
         ]
-        df=pd.DataFrame(rows)
-        df=df[[child.name for child in cols]]
+        if not rows:
+            return pd.DataFrame(columns=cols_name)
+
+        df = pd.DataFrame(rows,columns=cols_name)
+        df = df[cols_name]
         return df
 
     def get_results_test(self, g):
@@ -240,7 +250,7 @@ class Token(Element):
     negated = attr.ib(default=None)
 
     name = attr.ib(default=None)
-    output = attr.ib(default=lambda vm: vm.get('orth_phrase'))
+    output = attr.ib(default=lambda vm: vm.get('orth'))
 
     def __attrs_post_init__(self):
 
@@ -332,6 +342,12 @@ class Token(Element):
             orth_lower=token.orth_.lower()
         )
 
+
+@attr.s
+class Identity(Token):
+    def get_subquery(self, stem, drct, rel):
+
+        return stem.identity()
 
 @attr.s
 class Sentence:

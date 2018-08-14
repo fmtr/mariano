@@ -62,3 +62,5 @@ def opt(item, children=None):
     return search.Optional(item=process_content(item), children=process_contents(children or []))
 
 
+def ident():
+    return search.Identity()
