@@ -25,9 +25,12 @@ g.V().union(
 ).select(
     'Union(curry_jane_Union(thin_hot))_01'
 ).union(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'amod'
+    ).inV().has(
         'lemma',
         'thin'
     ).has(
@@ -36,9 +39,12 @@ g.V().union(
     ).as_(
         'thin_01'
     ),
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'amod'
+    ).inV().has(
         'lemma',
         'hot'
     ).has(

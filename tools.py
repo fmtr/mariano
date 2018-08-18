@@ -30,10 +30,13 @@ def to_python(instructions):
             if type(arg) is str:
                 new_args.append(repr(arg))
             elif type(arg) is P:
-                new_args.append(f'P.{arg.operator}({repr(arg.other)}, {repr(arg.value)})')
+                p_args=[(pa) for pa in [arg.other,arg.value] if pa]
+                p_args=[repr(pa) for pa in p_args]
+                p_args=', '.join(p_args)
+                new_args.append(f'P.{arg.operator}({p_args})')
             elif type(arg) is list and not arg:
                 new_args.append('[]')
-            elif type(arg) in {P,Pop, Order, Scope, int, bool}:
+            elif type(arg) in {Pop, Order, Scope, int, bool}:
                 new_args.append(str(arg))
             else:
                 new_args.append(f'x.{to_python(arg)}')

@@ -9,9 +9,12 @@ g.V().as_(
 ).as_(
     'Alternative(peter_jane)_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'nsubj'
+    ).inV().has(
         'lemma',
         'peter'
     ).has(
@@ -25,9 +28,12 @@ g.V().as_(
 ).select(
     'Alternative(peter_jane)_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'dobj'
+    ).inV().has(
         'lemma',
         'jane'
     ).has(

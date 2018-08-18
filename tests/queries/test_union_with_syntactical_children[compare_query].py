@@ -27,9 +27,12 @@ g.V().union(
     'Union(peter_jane_thin)_01'
 ).select(
     'Union(peter_jane_thin)_01'
-).out(
+).outE().hasLabel(
     'dep'
 ).has(
+    'type',
+    'amod'
+).inV().has(
     'lemma',
     'thin'
 ).has(

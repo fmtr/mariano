@@ -2,7 +2,7 @@ import pandas as pd
 from pathlib import Path
 from itertools import zip_longest
 from graph import setup_graph
-from tests.config import ACCEPT_RESULTS
+from tests.config import ACCEPT_RESULTS, ACCEPT_QUERY, ACCEPT_ALL
 from tools import to_python
 from pytest import mark
 
@@ -51,7 +51,7 @@ def compare_query(obj_query, request, msg=None):
     # Query
     path_query = (QUERIES_DIR / request.node.name).with_suffix('.py')
     query_text_actual = QUERY_HEADER.format(query=to_python(obj_query.get_query(g)))
-    if ACCEPT_RESULTS or not path_query.exists():
+    if ACCEPT_QUERY or ACCEPT_ALL or not path_query.exists():
         path_query.write_text(query_text_actual, encoding='UTF8')
 
     query_text_expected = path_query.read_text(encoding='UTF8')
@@ -63,7 +63,7 @@ def compare_results(obj_query, request, msg=None):
     results_actual = results_to_df(results_actual, obj_query)
     path_results = (RESULTS_DIR / request.node.name).with_suffix('.csv')
 
-    if ACCEPT_RESULTS or not path_results.exists():
+    if ACCEPT_RESULTS or ACCEPT_ALL or not path_results.exists():
         if results_actual is not None:
             results_actual.to_csv(path_results, encoding='utf8', index=False)
         else:

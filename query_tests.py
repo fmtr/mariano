@@ -8,6 +8,7 @@ docs = (
     Brian found art in the gallery.
     Brian kept wine in his cellar.
     Brian had nice food within his belly.
+    Although the Internet AS-level topology has been extensively studied over the past few years, little is known about the details of the AS taxonomy.
     """,
 )
 
@@ -67,6 +68,18 @@ noun_chain = union(
 ) @ 'union'
 noun_chain.output = lambda vm: vm.get('orth')
 
+
+# (verb() /
+#  (noun() /
+#   (noun() /
+#    union(
+#        verb(),
+#        (noun() / noun())
+#    ) /
+#    (verb(), noun())
+#    )
+#   )
+#  )
 query = verb(
     children=[
         noun(
@@ -87,3 +100,25 @@ query.print(g)
 
 table = query.get_results_cols(g)
 print(table)
+
+
+def conj_chain(token=noun, dep=None, children=None, name=None):
+    chain= token(
+        dep=dep,
+        children=[
+            union(
+                ident(),
+                repeat(token(dep='conj')),
+                children=children or []
+            ) @ name
+        ]
+    ) @ 'head_noun'
+    return word(children=[chain])
+
+cc_nouns=conj_chain(name='noun') @ 'parent'
+
+query=cc_nouns
+query.print(g)
+results=query.get_results_cols(g)
+print(results)
+results

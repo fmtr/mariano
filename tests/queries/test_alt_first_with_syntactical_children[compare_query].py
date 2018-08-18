@@ -12,9 +12,12 @@ g.V().has(
 ).as_(
     'Alternative(peter_jane_thin)_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'nsubj'
+    ).inV().has(
         'lemma',
         'peter'
     ).has(
@@ -28,9 +31,12 @@ g.V().has(
 ).select(
     'Alternative(peter_jane_thin)_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'dobj'
+    ).inV().has(
         'lemma',
         'jane'
     ).has(
@@ -48,9 +54,12 @@ g.V().has(
     'Alternative(peter_jane_thin)_01_opt'
 ).as_(
     'Alternative(peter_jane_thin)_01'
-).out(
+).outE().hasLabel(
     'dep'
 ).has(
+    'type',
+    'amod'
+).inV().has(
     'lemma',
     'thin'
 ).has(

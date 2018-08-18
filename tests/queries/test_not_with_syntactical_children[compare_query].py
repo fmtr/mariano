@@ -15,9 +15,12 @@ g.V().not_(
     'Not(love_mike_dobj)_01'
 ).select(
     'Not(love_mike_dobj)_01'
-).out(
+).outE().hasLabel(
     'dep'
 ).has(
+    'type',
+    'nsubj'
+).inV().has(
     'lemma',
     'mike'
 ).has(
@@ -27,9 +30,12 @@ g.V().not_(
     'mike_01'
 ).select(
     'Not(love_mike_dobj)_01'
-).out(
+).outE().hasLabel(
     'dep'
 ).has(
+    'type',
+    'dobj'
+).inV().has(
     'dep',
     'dobj'
 ).as_(

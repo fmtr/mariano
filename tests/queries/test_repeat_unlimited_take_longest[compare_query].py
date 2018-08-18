@@ -10,9 +10,9 @@ g.V().has(
 ).as_(
     'love_01'
 ).repeat(
-    x.out(
+    x.outE().hasLabel(
         'dep'
-    ).as_(
+    ).inV().as_(
         '*Token*_01'
     ).as_(
         'Repeat(*Token*_ADJ)_01_opt'
@@ -34,9 +34,9 @@ g.V().has(
     '*Token*_01'
 ).select(
     'Repeat(*Token*_ADJ)_01'
-).out(
+).outE().hasLabel(
     'dep'
-).has(
+).inV().has(
     'pos',
     'ADJ'
 ).as_(

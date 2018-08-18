@@ -41,9 +41,12 @@ g.V().not_(
             'dobj'
         ).as_(
             'curry_01'
-        ).out(
+        ).outE().hasLabel(
             'dep'
         ).has(
+            'type',
+            'amod'
+        ).inV().has(
             'lemma',
             'hot'
         ).has(

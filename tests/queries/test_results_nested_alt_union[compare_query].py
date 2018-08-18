@@ -9,9 +9,12 @@ g.V().as_(
 ).as_(
     'Alternative(jane_Union(curry_football_peter))_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'dobj'
+    ).inV().has(
         'lemma',
         'jane'
     ).has(
@@ -26,9 +29,12 @@ g.V().as_(
     'Alternative(jane_Union(curry_football_peter))_01'
 ).optional(
     x.union(
-        x.out(
+        x.outE().hasLabel(
             'dep'
         ).has(
+            'type',
+            'dobj'
+        ).inV().has(
             'lemma',
             'curry'
         ).has(
@@ -36,9 +42,12 @@ g.V().as_(
             'dobj'
         ).as_(
             'curry_01'
-        ).out(
+        ).outE().hasLabel(
             'dep'
         ).has(
+            'type',
+            'amod'
+        ).inV().has(
             'lemma',
             'hot'
         ).has(
@@ -49,9 +58,12 @@ g.V().as_(
         ).select(
             'curry_01'
         ),
-        x.out(
+        x.outE().hasLabel(
             'dep'
         ).has(
+            'type',
+            'dobj'
+        ).inV().has(
             'lemma',
             'football'
         ).has(
@@ -60,9 +72,12 @@ g.V().as_(
         ).as_(
             'football_01'
         ),
-        x.out(
+        x.outE().hasLabel(
             'dep'
         ).has(
+            'type',
+            'nsubj'
+        ).inV().has(
             'lemma',
             'peter'
         ).has(

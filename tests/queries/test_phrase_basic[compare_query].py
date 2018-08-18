@@ -12,15 +12,18 @@ g.V().has(
     'nsubj'
 ).as_(
     'peter_01'
-).out(
+).outE().hasLabel(
     'seq'
-).has(
+).inV().has(
     'lemma',
     'love'
 ).as_(
     'love_01'
-).out(
+).outE().hasLabel(
     'seq'
+).inV().has(
+    'dep',
+    'amod'
 ).has(
     'lemma',
     'thin'
@@ -29,8 +32,11 @@ g.V().has(
     'amod'
 ).as_(
     'thin_01'
-).out(
+).outE().hasLabel(
     'seq'
+).inV().has(
+    'dep',
+    'dobj'
 ).has(
     'lemma',
     'jane'

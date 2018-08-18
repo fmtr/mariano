@@ -9,9 +9,12 @@ g.V().as_(
 ).as_(
     'Alternative(amanda_mike_peter_football)_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'dobj'
+    ).inV().has(
         'lemma',
         'amanda'
     ).has(
@@ -25,9 +28,12 @@ g.V().as_(
 ).select(
     'Alternative(amanda_mike_peter_football)_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'nsubj'
+    ).inV().has(
         'lemma',
         'mike'
     ).has(
@@ -41,9 +47,12 @@ g.V().as_(
 ).select(
     'Alternative(amanda_mike_peter_football)_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'nsubj'
+    ).inV().has(
         'lemma',
         'peter'
     ).has(
@@ -57,9 +66,12 @@ g.V().as_(
 ).select(
     'Alternative(amanda_mike_peter_football)_01'
 ).optional(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'dobj'
+    ).inV().has(
         'lemma',
         'football'
     ).has(

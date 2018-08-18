@@ -82,10 +82,35 @@ class Element:
         if not drct:
             return stem
 
-        if drct == 'in':
-            drct = 'in_'
+        #if drct == 'in':
+        #    drct = 'in_'
 
-        return getattr(stem, drct)(*rel)
+        drct_op_map={'out':'in','in':'out'}
+        drct_op = f'{drct_op_map[drct]}V'
+        drct=f'{drct}E'
+
+        #rel=self.get_vertex_alt(rel)
+        rel=[r for r in rel if r]
+
+        stem=getattr(stem, drct)()
+
+        if rel:
+            stem=stem.hasLabel(self.get_vertex_alt(rel))
+
+
+        if 'seq' in rel:
+            if self.dep:
+                stem = getattr(stem, drct_op)().has('dep', self.get_vertex_alt(self.dep))
+            else:
+                stem=getattr(stem, drct_op)()
+        else:
+            if self.dep:
+                stem=stem.has('type', self.get_vertex_alt(self.dep))
+                stem=getattr(stem, drct_op)()
+            else:
+                stem=getattr(stem, drct_op)()
+
+        return stem
 
     def get_subquery(self, stem, drct, rel):
 
@@ -143,10 +168,7 @@ class Element:
 
         return results_test
 
-
-
     def get_results_cols(self, g):
-
 
         from collections import OrderedDict
 
@@ -166,7 +188,7 @@ class Element:
         if not rows:
             return pd.DataFrame(columns=cols_name)
 
-        df = pd.DataFrame(rows,columns=cols_name)
+        df = pd.DataFrame(rows, columns=cols_name)
         df = df[cols_name]
         return df
 
@@ -237,7 +259,7 @@ class Token(Element):
     rights = attr.ib(factory=list)
     children = attr.ib(factory=list)
 
-    # parent=attr.ib(default=None)
+    #parent=attr.ib(default=None)
 
     orth_lower = attr.ib(default=None)
     orth_len = attr.ib(default=None)
@@ -253,6 +275,8 @@ class Token(Element):
     output = attr.ib(default=lambda vm: vm.get('orth'))
 
     def __attrs_post_init__(self):
+
+        self.parent=None
 
         if self.orth and not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
@@ -297,7 +321,7 @@ class Token(Element):
         for lat, child in children_lat:
             vertex_child = child.to_graph(g)
             vertex_children[child.index_w] = vertex_child
-            dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=lat)
+            dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=lat, type=child.dep)
 
         if self.root:
             for ca in self.subtree:
@@ -306,6 +330,15 @@ class Token(Element):
                         continue
                     if ca.index_w == cb.index_w - 1:
                         make_dep(g, ca.vertex, 'seq', cb.vertex)
+
+            # for ca in self.subtree:
+            #     if not ca.parent:
+            #         continue
+            #     for cb in ca.subtree:
+            #         if cb==ca:
+            #             continue
+            #         if cb.dep=='conj':
+            #             make_dep(g, ca.parent.vertex, 'dep_cp',cb.vertex, type=ca.dep)
 
         return self.vertex
 
@@ -346,13 +379,15 @@ class Token(Element):
 @attr.s
 class Identity(Token):
     def get_subquery(self, stem, drct, rel):
-
         return stem.identity()
+
 
 @attr.s
 class Sentence:
     root = attr.ib()
     text = attr.ib()
+    index_d=attr.ib(default=None)
+    pos = attr.ib(default='sentence')
 
     def make_vertex(self, g):
         token = g.addV('sentence')
@@ -381,6 +416,11 @@ class Sentence:
 class Document:
     name = attr.ib()
     sentences = attr.ib()
+    pos=attr.ib(default='document')
+
+    def __attrs_post_init__(self):
+        for i,sentence in enumerate(self.sentences):
+            sentence.index_d=i
 
     def make_vertex(self, g):
         token = g.addV('document')
@@ -395,6 +435,9 @@ class Document:
         for sentence in self.sentences:
             vertex_sentence = sentence.to_graph(g)
             dep = make_dep(g, self.vertex, 'sentence', vertex_sentence)
+        for sa, sb in zip(self.sentences, self.sentences[1:]):
+            make_dep(g, sa.vertex, 'seq', sb.vertex)
+
         return self.vertex
 
     @classmethod

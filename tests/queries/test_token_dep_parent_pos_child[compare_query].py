@@ -9,13 +9,16 @@ g.V().has(
     'VERB'
 ).as_(
     'VERB_01'
-).out(
+).outE().hasLabel(
     'dep'
-).as_(
+).inV().as_(
     '*Token*_01'
-).out(
+).outE().hasLabel(
     'dep'
 ).has(
+    'type',
+    'amod'
+).inV().has(
     'dep',
     'amod'
 ).as_(

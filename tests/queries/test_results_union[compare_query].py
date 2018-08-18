@@ -7,9 +7,12 @@ g = setup_graph()
 g.V().as_(
     '*Token*_01'
 ).union(
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'nsubj'
+    ).inV().has(
         'lemma',
         'peter'
     ).has(
@@ -18,9 +21,12 @@ g.V().as_(
     ).as_(
         'peter_01'
     ),
-    x.out(
+    x.outE().hasLabel(
         'dep'
     ).has(
+        'type',
+        'dobj'
+    ).inV().has(
         'lemma',
         'jane'
     ).has(

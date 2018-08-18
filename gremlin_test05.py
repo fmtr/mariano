@@ -9,8 +9,8 @@ from tools import to_python
 import search
 
 from gremlin_python.statics import load_statics
-load_statics(globals())
 
+load_statics(globals())
 
 nlp = spacy.load('en_core_web_sm')
 graph = Graph()
@@ -41,69 +41,19 @@ def get_ids(verteces):
 # results=query.toList()
 
 
-
-
 #
 #
 # result=g.V().union(x.has('lemma','peter').as_('peter')).fold().unfold().select('peter')
 #
 # result=print(result.toList())
 
-query=g.V().has(
+query = g.V().has(
     'lemma',
     'love'
-).as_(
-    'love_95fb989a46'
-).repeat(
-    x.out(
-        'dep'
-    ).as_(
-        '*Token*_148dbae539'
-    ).simplePath()
-).emit().select(
-    'love_95fb989a46'
-).choose(
-    x.select(
-        'love_95fb989a46'
-    ),
-    x.select(
-        'love_95fb989a46'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'love_95fb989a46'
-    )
-).choose(
-    x.select(
-        '*Token*_b12a3a7001'
-    ),
-    x.select(
-        '*Token*_b12a3a7001'
-    ),
-    x.constant(
-        []
-    ).as_(
-        '*Token*_b12a3a7001'
-    )
-).choose(
-    x.select(
-        '*Token*_148dbae539'
-    ),
-    x.select(
-        '*Token*_148dbae539'
-    ),
-    x.constant(
-        []
-    ).as_(
-        '*Token*_148dbae539'
-    )
-).select(
-    'love_95fb989a46',
-    '*Token*_b12a3a7001',
-    '*Token*_148dbae539'
-)
-results=query.toList()
+).where(x.out(
+    'dep'
+).has('lemma','jane').as_('where_jane'))
+results = query.select('where_jane').toList()
 print(results)
 results
 g
