@@ -12,18 +12,4 @@ g.V().has(
     'dobj'
 ).as_(
     'jane_01'
-).choose(
-    x.select(
-        'jane_01'
-    ),
-    x.select(
-        'jane_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'jane_01'
-    )
-).select(
-    'jane_01'
 )

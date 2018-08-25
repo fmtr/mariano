@@ -21,18 +21,4 @@ g.V().has(
     P.within('dobj', 'nsubj')
 ).as_(
     "['Peter', 'Jane']_01"
-).choose(
-    x.select(
-        "['Peter', 'Jane']_01"
-    ),
-    x.select(
-        "['Peter', 'Jane']_01"
-    ),
-    x.constant(
-        []
-    ).as_(
-        "['Peter', 'Jane']_01"
-    )
-).select(
-    "['Peter', 'Jane']_01"
 )

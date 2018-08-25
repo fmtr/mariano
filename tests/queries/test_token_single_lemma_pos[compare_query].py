@@ -9,18 +9,4 @@ g.V().has(
     'VERB'
 ).as_(
     'VERB_01'
-).choose(
-    x.select(
-        'VERB_01'
-    ),
-    x.select(
-        'VERB_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'VERB_01'
-    )
-).select(
-    'VERB_01'
 )

@@ -27,44 +27,4 @@ g.V().union(
     'Union(peter_jane)_01'
 ).select(
     'Union(peter_jane)_01'
-).choose(
-    x.select(
-        'Union(peter_jane)_01'
-    ),
-    x.select(
-        'Union(peter_jane)_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'Union(peter_jane)_01'
-    )
-).choose(
-    x.select(
-        'peter_01'
-    ),
-    x.select(
-        'peter_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'peter_01'
-    )
-).choose(
-    x.select(
-        'jane_01'
-    ),
-    x.select(
-        'jane_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'jane_01'
-    )
-).select(
-    'Union(peter_jane)_01',
-    'peter_01',
-    'jane_01'
 )

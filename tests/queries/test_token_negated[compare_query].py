@@ -9,18 +9,4 @@ g.V().has(
     True
 ).as_(
     '*Token*_01'
-).choose(
-    x.select(
-        '*Token*_01'
-    ),
-    x.select(
-        '*Token*_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        '*Token*_01'
-    )
-).select(
-    '*Token*_01'
 )

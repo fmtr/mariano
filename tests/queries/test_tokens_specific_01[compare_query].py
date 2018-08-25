@@ -12,18 +12,4 @@ g.V().has(
     'nsubj'
 ).as_(
     'peter_01'
-).choose(
-    x.select(
-        'peter_01'
-    ),
-    x.select(
-        'peter_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'peter_01'
-    )
-).select(
-    'peter_01'
 )

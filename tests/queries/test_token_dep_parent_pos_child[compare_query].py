@@ -27,44 +27,4 @@ g.V().has(
     '*Token*_01'
 ).select(
     'VERB_01'
-).choose(
-    x.select(
-        'VERB_01'
-    ),
-    x.select(
-        'VERB_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'VERB_01'
-    )
-).choose(
-    x.select(
-        '*Token*_01'
-    ),
-    x.select(
-        '*Token*_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        '*Token*_01'
-    )
-).choose(
-    x.select(
-        'amod_01'
-    ),
-    x.select(
-        'amod_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'amod_01'
-    )
-).select(
-    'VERB_01',
-    '*Token*_01',
-    'amod_01'
 )

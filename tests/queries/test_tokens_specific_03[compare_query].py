@@ -9,18 +9,4 @@ g.V().has(
     'love'
 ).as_(
     'love_01'
-).choose(
-    x.select(
-        'love_01'
-    ),
-    x.select(
-        'love_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'love_01'
-    )
-).select(
-    'love_01'
 )

@@ -9,18 +9,4 @@ g.V().has(
     'amod'
 ).as_(
     'amod_01'
-).choose(
-    x.select(
-        'amod_01'
-    ),
-    x.select(
-        'amod_01'
-    ),
-    x.constant(
-        []
-    ).as_(
-        'amod_01'
-    )
-).select(
-    'amod_01'
 )

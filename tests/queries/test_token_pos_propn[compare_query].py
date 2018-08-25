@@ -9,18 +9,4 @@ g.V().has(
     'PROPN'
 ).as_(
     "['PROPN']_01"
-).choose(
-    x.select(
-        "['PROPN']_01"
-    ),
-    x.select(
-        "['PROPN']_01"
-    ),
-    x.constant(
-        []
-    ).as_(
-        "['PROPN']_01"
-    )
-).select(
-    "['PROPN']_01"
 )
