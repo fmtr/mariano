@@ -154,20 +154,35 @@ class Element:
     def get_query(self, g):
 
         stem = self.get_subquery(g.V(), None, None)
-        stem = self.get_var_selects(stem)
+        #stem = self.get_var_selects(stem)
 
         return stem
 
     def get_results(self, g):
 
-        return self.get_query(g).toList()
+        return self.get_query(g).path().toList()
 
     def get_results_vms(self, g):
 
         results_test = []
-        for result in self.get_results(g):
-            if type(result) is Vertex:
-                result = {self.var: result}
+        paths=self.get_results(g)
+        if type(paths) is not list:
+            paths=[paths]
+
+        column_names=[c.var for c in self.subtree]
+
+        for path in paths:
+            result={}
+            for labels,object in zip(path.labels,path.objects):
+                for label in labels:
+                    if object:
+                        result[label]=object
+            for cn in column_names:
+                if cn not in result:
+                    result[cn]=None
+
+            #if type(result) is Vertex:
+            #    result = {self.var: result}
 
             result_test = {}
             for k, v in result.items():
@@ -306,14 +321,25 @@ class Token(Element):
             for k in attr.fields_dict(type(self)).keys()
         }
 
-        # self.parent = None
-
         if self.orth and not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
 
-        # if self.lefts + self.rights and not self.children:
         self.children = sorted(self.children, key=lambda c: c.index_word)
         self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_word)
+
+        self.apply_child_var_counts()
+
+        self.orth_phrase = self.orth_phrase or ''.join(
+            child.text_with_ws or '' for child in self.subtree
+        ).strip()
+
+        self.orth_phrase_len = self.orth_phrase_len or len(self.orth_phrase)
+        self.orth_len = self.orth_len or len(self.orth or '')
+        self.start = self.start or self.index_char
+        self.end = self.end or self.index_char + len(self.orth or '')
+        self.index_from = self.index_from or self.index_word - 1
+
+    def apply_child_var_counts(self):
 
         counts = {}
         var_counts = {}
@@ -325,16 +351,6 @@ class Token(Element):
 
         for i, child in enumerate(self.subtree):
             child.var_count = var_counts[i]
-
-        self.orth_phrase = self.orth_phrase or ''.join(
-            child.text_with_ws or '' for child in self.subtree
-        ).strip()
-
-        self.orth_phrase_len = self.orth_phrase_len or len(self.orth_phrase)
-        self.orth_len = self.orth_len or len(self.orth or '')
-        self.start = self.start or self.index_char
-        self.end = self.end or self.index_char + len(self.orth or '')
-        self.index_from = self.index_from or self.index_word - 1
 
     def to_graph(self, g):
 
