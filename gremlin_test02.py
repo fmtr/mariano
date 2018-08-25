@@ -218,4 +218,4 @@ ftvf=found_term_vecs.flatten()
 sim=np.dot(stvf, ftvf) / (np.linalg.norm(stvf) * np.linalg.norm(ftvf))
 print(sim)
 
-#pairs=g.V().out('dep').property('index_w').as_('a').repeat(x.out('dep')).emit().property('index_w').as_('b').valueMap().select('a','b').toList()
+#pairs=g.V().out('dep').property('index_word').as_('a').repeat(x.out('dep')).emit().property('index_word').as_('b').valueMap().select('a','b').toList()

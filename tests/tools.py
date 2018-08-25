@@ -28,7 +28,7 @@ def param_query(tr):
 def results_to_df(results, obj_query):
     results = [
         {k:
-             f'{v.get("orth")}_({v.get("index_w")}:{v.get("start")},{v.get("end")})' if v else pd.np.nan
+             f'{v.get("orth")}_({v.get("index_word")}:{v.get("start")},{v.get("end")})' if v else pd.np.nan
          for k, v in result.items()
          }
         for result in results

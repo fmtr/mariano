@@ -268,8 +268,8 @@ class Token(Element):
     orth = attr.ib(default=None)
     text_with_ws = attr.ib(default=None)
     dep = attr.ib(default=None)
-    index_c = attr.ib(default=0)
-    index_w = attr.ib(default=0)
+    index_char = attr.ib(default=0)
+    index_word = attr.ib(default=0)
 
     orth_lower = attr.ib(default=None)
     orth_len = attr.ib(default=None)
@@ -295,14 +295,14 @@ class Token(Element):
             for k in attr.fields_dict(type(self)).keys()
         }
 
-        self.parent = None
+        #self.parent = None
 
         if self.orth and not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
 
         if self.lefts + self.rights and not self.children:
-            self.children = sorted(self.lefts + self.rights, key=lambda c: c.index_w)
-        self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_w)
+            self.children = sorted(self.lefts + self.rights, key=lambda c: c.index_word)
+        self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_word)
 
         counts = {}
         var_counts = {}
@@ -321,9 +321,9 @@ class Token(Element):
 
         self.orth_phrase_len = len(self.orth_phrase)
         self.orth_len = len(self.orth or '')
-        self.start = self.index_c
-        self.end = self.index_c + len(self.orth or '')
-        self.index_from = self.index_w - 1
+        self.start = self.index_char
+        self.end = self.index_char + len(self.orth or '')
+        self.index_from = self.index_word - 1
 
     def to_graph(self, g):
         # mdc=getattr(attr.fields(type(self)),'children').metadata.get('impure')
@@ -351,7 +351,7 @@ class Token(Element):
         vertex_children = {}
         for lat, child in children_lat:
             vertex_child = child.to_graph(g)
-            vertex_children[child.index_w] = vertex_child
+            vertex_children[child.index_word] = vertex_child
             dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=lat, type=child.dep)
 
         self.to_graph_seq(g)
@@ -372,9 +372,9 @@ class Token(Element):
         if self.root:
             for ca in self.subtree:
                 for cb in self.subtree:
-                    if cb.index_w <= ca.index_w:
+                    if cb.index_word <= ca.index_word:
                         continue
-                    if ca.index_w == cb.index_w - 1:
+                    if ca.index_word == cb.index_word - 1:
                         make_dep(g, ca.vertex, 'seq', cb.vertex)
 
     @property
@@ -401,8 +401,8 @@ class Token(Element):
             orth=token.orth_,
             text_with_ws=token.text_with_ws,
             dep=token.dep_,
-            index_c=token.idx,
-            index_w=token.i,
+            index_char=token.idx,
+            index_word=token.i,
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
             tense=cls.TENSES.get(token.tag_),
