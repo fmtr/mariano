@@ -252,10 +252,11 @@ class Element:
         return self
 
 
-#to_meta('impure') = {'impure': True}
+# to_meta('impure') = {'impure': True}
 
 def as_tags(*keys):
-    return {'tags':set(keys)}
+    return {'tags': set(keys)}
+
 
 @attr.s
 class Token(Element):
@@ -284,7 +285,7 @@ class Token(Element):
     tense = attr.ib(default=None)
     negated = attr.ib(default=None)
 
-    parent = attr.ib(default=None, metadata=as_tags('impure', 'resursive'))
+    parent = attr.ib(default=None, metadata=as_tags('impure', 'recursive'), cmp=False)
     laterality = attr.ib(default=None)
 
     name = attr.ib(default=None, metadata=as_tags('impure'))
@@ -292,7 +293,6 @@ class Token(Element):
     # lefts = attr.ib(factory=list, metadata=as_tags('impure'))
     # rights = attr.ib(factory=list, metadata=as_tags('impure'))
     children = attr.ib(factory=list, metadata=as_tags('impure'))
-
 
     def __attrs_post_init__(self):
 
@@ -302,16 +302,16 @@ class Token(Element):
         }
 
         self.attrib_tags = {
-            k: attr.fields_dict(type(self))[k].metadata.get('tags',set())
+            k: attr.fields_dict(type(self))[k].metadata.get('tags', set())
             for k in attr.fields_dict(type(self)).keys()
         }
 
-        #self.parent = None
+        # self.parent = None
 
         if self.orth and not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
 
-        #if self.lefts + self.rights and not self.children:
+        # if self.lefts + self.rights and not self.children:
         self.children = sorted(self.children, key=lambda c: c.index_word)
         self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_word)
 
@@ -336,12 +336,11 @@ class Token(Element):
         self.end = self.index_char + len(self.orth or '')
         self.index_from = self.index_word - 1
 
-
     def to_graph(self, g):
 
         props = {
             k: v for k, v in attr.asdict(self, recurse=False).items()
-            if 'impure' not in self.attrib_metadata[k].get('tags',set())
+            if 'impure' not in self.attrib_metadata[k].get('tags', set())
             # k not in ('lefts', 'rights', 'children', 'parent', 'output')
         }
 
@@ -356,10 +355,10 @@ class Token(Element):
         for child in self.children:
             vertex_child = child.to_graph(g)
             vertex_children[child.index_word] = vertex_child
-            dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=child.laterality, type=child.dep)
+            dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=child.laterality,
+                           type=child.dep)
 
         self.to_graph_seq(g)
-
 
         return self.vertex
 
@@ -373,7 +372,7 @@ class Token(Element):
                     if ca.index_word == cb.index_word - 1:
                         make_dep(g, ca.vertex, 'seq', cb.vertex)
 
-    def to_graph_conj_projection(self,g):
+    def to_graph_conj_projection(self, g):
 
         pass
         # for ca in self.subtree:
@@ -402,9 +401,9 @@ class Token(Element):
     @classmethod
     def from_spacy(cls, token, laterality=None):
 
-        lefts = [cls.from_spacy(c,laterality='left') for c in token.lefts]
-        rights = [cls.from_spacy(c,laterality='right') for c in token.rights]
-        children=lefts+rights
+        lefts = [cls.from_spacy(c, laterality='left') for c in token.lefts]
+        rights = [cls.from_spacy(c, laterality='right') for c in token.rights]
+        children = lefts + rights
 
         return cls(
             pos=token.pos_,
@@ -416,19 +415,31 @@ class Token(Element):
             index_char=token.idx,
             index_word=token.i,
             laterality=laterality,
-            #lefts=[cls.from_spacy(c) for c in token.lefts],
-            #rights=[cls.from_spacy(c) for c in token.rights],
+            # lefts=[cls.from_spacy(c) for c in token.lefts],
+            # rights=[cls.from_spacy(c) for c in token.rights],
             children=children,
             tense=cls.TENSES.get(token.tag_),
             negated=any(c.dep_ == 'neg' for c in token.children),
             orth_lower=token.orth_.lower()
         )
 
-    def as_dict(self):
+    def to_dict(self):
 
-        def f(c,k):
-            return 'recursive' not in c.metadata.get('tags',set())
+        def f(c, k):
+            return 'recursive' not in c.metadata.get('tags', set())
+
         return attr.asdict(self, filter=f)
+
+    @classmethod
+    def from_dict(cls, d):
+        d['children']=[cls.from_dict(c) for c in d.get('children',[])]
+        return cls(**d)
+
+    @classmethod
+    def from_vertex(cls, v):
+        v
+
+
 
 
 @attr.s
