@@ -47,6 +47,13 @@ def make_dep(g, parent, dep, child, **kwargs):
 @attr.s
 class Element:
 
+    def make_token(self, g, **kwargs):
+        token = g.addV('Token')
+        for key, value in kwargs.items():
+            if value is not None:
+                token.property(key, value)
+        return token.next()
+
     def get_contents_children(self):
         return self.children
 
@@ -68,7 +75,7 @@ class Element:
 
     def get_vertex_properties(self, stem):
 
-        as_dict = attr.asdict(self)
+        as_dict = attr.asdict(self, recurse=False)
         keys = 'orth', 'lemma', 'tag', 'pos', 'dep', 'tense', 'negated'
         as_dict = {k: v for k, v in as_dict.items() if v and k in keys}
         for k, v in as_dict.items():
@@ -82,33 +89,32 @@ class Element:
         if not drct:
             return stem
 
-        #if drct == 'in':
+        # if drct == 'in':
         #    drct = 'in_'
 
-        drct_op_map={'out':'in','in':'out'}
+        drct_op_map = {'out': 'in', 'in': 'out'}
         drct_op = f'{drct_op_map[drct]}V'
-        drct=f'{drct}E'
+        drct = f'{drct}E'
 
-        #rel=self.get_vertex_alt(rel)
-        rel=[r for r in rel if r]
+        # rel=self.get_vertex_alt(rel)
+        rel = [r for r in rel if r]
 
-        stem=getattr(stem, drct)()
+        stem = getattr(stem, drct)()
 
         if rel:
-            stem=stem.hasLabel(self.get_vertex_alt(rel))
-
+            stem = stem.hasLabel(self.get_vertex_alt(rel))
 
         if 'seq' in rel:
             if self.dep:
                 stem = getattr(stem, drct_op)().has('dep', self.get_vertex_alt(self.dep))
             else:
-                stem=getattr(stem, drct_op)()
+                stem = getattr(stem, drct_op)()
         else:
             if self.dep:
-                stem=stem.has('type', self.get_vertex_alt(self.dep))
-                stem=getattr(stem, drct_op)()
+                stem = stem.has('type', self.get_vertex_alt(self.dep))
+                stem = getattr(stem, drct_op)()
             else:
-                stem=getattr(stem, drct_op)()
+                stem = getattr(stem, drct_op)()
 
         return stem
 
@@ -127,8 +133,7 @@ class Element:
 
         return stem
 
-    def get_query(self, g):
-
+    def get_var_selects(self, stem):
         vars = []
         for child in self.subtree:
             vars += [
@@ -136,14 +141,21 @@ class Element:
                 # child.var+'_desc'
             ]
 
-        filter_section = self.get_subquery(g.V(), None, None)
-
         for var in vars:
-            parent = filter_section.choose(x.select(var), x.select(var),
-                                           x.constant([]).as_(var))
-        parent = parent.select(*vars)
+            stem = stem.choose(
+                x.select(var),
+                x.select(var),
+                x.constant([]).as_(var)
+            )
 
-        return parent
+        return stem.select(*vars)
+
+    def get_query(self, g):
+
+        stem = self.get_subquery(g.V(), None, None)
+        stem = self.get_var_selects(stem)
+
+        return stem
 
     def get_results(self, g):
 
@@ -239,6 +251,9 @@ class Element:
         return self
 
 
+NON_VERTEX_PROPERTY = {'impure': True}
+
+
 @attr.s
 class Token(Element):
     TENSES = {
@@ -255,11 +270,6 @@ class Token(Element):
     dep = attr.ib(default=None)
     index_c = attr.ib(default=0)
     index_w = attr.ib(default=0)
-    lefts = attr.ib(factory=list)
-    rights = attr.ib(factory=list)
-    children = attr.ib(factory=list)
-
-    #parent=attr.ib(default=None)
 
     orth_lower = attr.ib(default=None)
     orth_len = attr.ib(default=None)
@@ -271,12 +281,21 @@ class Token(Element):
     tense = attr.ib(default=None)
     negated = attr.ib(default=None)
 
-    name = attr.ib(default=None)
-    output = attr.ib(default=lambda vm: vm.get('orth'))
+    name = attr.ib(default=None, metadata=NON_VERTEX_PROPERTY)
+    output = attr.ib(default=lambda vm: vm.get('orth'), metadata=NON_VERTEX_PROPERTY)
+    lefts = attr.ib(factory=list, metadata=NON_VERTEX_PROPERTY)
+    rights = attr.ib(factory=list, metadata=NON_VERTEX_PROPERTY)
+    children = attr.ib(factory=list, metadata=NON_VERTEX_PROPERTY)
+    parent = attr.ib(default=None, metadata=NON_VERTEX_PROPERTY)
 
     def __attrs_post_init__(self):
 
-        self.parent=None
+        self.attrib_metadata = {
+            k: attr.fields_dict(type(self))[k].metadata
+            for k in attr.fields_dict(type(self)).keys()
+        }
+
+        self.parent = None
 
         if self.orth and not self.text_with_ws:
             self.text_with_ws = f'{self.orth} '
@@ -307,10 +326,22 @@ class Token(Element):
         self.index_from = self.index_w - 1
 
     def to_graph(self, g):
-        props = {k: v for k, v in attr.asdict(self).items() if
-                 k not in ('lefts', 'rights', 'children', 'parent', 'output')}
+        # mdc=getattr(attr.fields(type(self)),'children').metadata.get('impure')
 
-        self.vertex = make_token(g, **props)
+        # attr.fields_dict(type(self))['children'].metadata
+
+        # md=attr.fields(type(self)).children.metadata
+        props = {
+            k: v for k, v in attr.asdict(self, recurse=False).items()
+            if not self.attrib_metadata[k].get('impure')
+            # k not in ('lefts', 'rights', 'children', 'parent', 'output')
+        }
+
+        # attr.fields(type(self))['children'].metadata
+
+        # self.vertex = make_token(g, **props)
+
+        self.vertex = self.make_token(g, **props)
 
         children_lat = (
                 [['left', child] for child in self.lefts] +
@@ -323,6 +354,21 @@ class Token(Element):
             vertex_children[child.index_w] = vertex_child
             dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=lat, type=child.dep)
 
+        self.to_graph_seq(g)
+
+        # for ca in self.subtree:
+        #     if not ca.parent:
+        #         continue
+        #     for cb in ca.subtree:
+        #         if cb==ca:
+        #             continue
+        #         if cb.dep=='conj':
+        #             make_dep(g, ca.parent.vertex, 'dep_cp',cb.vertex, type=ca.dep)
+
+        return self.vertex
+
+    def to_graph_seq(self, g):
+
         if self.root:
             for ca in self.subtree:
                 for cb in self.subtree:
@@ -330,17 +376,6 @@ class Token(Element):
                         continue
                     if ca.index_w == cb.index_w - 1:
                         make_dep(g, ca.vertex, 'seq', cb.vertex)
-
-            # for ca in self.subtree:
-            #     if not ca.parent:
-            #         continue
-            #     for cb in ca.subtree:
-            #         if cb==ca:
-            #             continue
-            #         if cb.dep=='conj':
-            #             make_dep(g, ca.parent.vertex, 'dep_cp',cb.vertex, type=ca.dep)
-
-        return self.vertex
 
     @property
     def root(self):
@@ -377,6 +412,30 @@ class Token(Element):
 
 
 @attr.s
+class SynonymSet(Element):
+    name = attr.ib()
+
+
+@attr.s
+class Synonym(Token):
+    @classmethod
+    def from_spacy(cls, token):
+        return cls(
+            pos=token.pos_,
+            lemma=token.lemma_,
+            dep=token.dep_ if token.dep_ != 'ROOT' else None,
+            lefts=[cls.from_spacy(c) for c in token.lefts],
+            rights=[cls.from_spacy(c) for c in token.rights],
+        )
+
+    def get_var_selects(self, stem):
+        return stem
+
+    def to_graph_seq(self, g):
+        pass
+
+
+@attr.s
 class Identity(Token):
     def get_subquery(self, stem, drct, rel):
         return stem.identity()
@@ -386,12 +445,12 @@ class Identity(Token):
 class Sentence:
     root = attr.ib()
     text = attr.ib()
-    index_d=attr.ib(default=None)
+    index_d = attr.ib(default=None)
     pos = attr.ib(default='sentence')
 
     def make_vertex(self, g):
         token = g.addV('sentence')
-        for key, value in attr.asdict(self).items():
+        for key, value in attr.asdict(self, recurse=False).items():
             if key in ('root'):
                 continue
             token.property(key, value)
@@ -416,16 +475,16 @@ class Sentence:
 class Document:
     name = attr.ib()
     sentences = attr.ib()
-    pos=attr.ib(default='document')
+    pos = attr.ib(default='document')
 
     def __attrs_post_init__(self):
-        for i,sentence in enumerate(self.sentences):
-            sentence.index_d=i
+        for i, sentence in enumerate(self.sentences):
+            sentence.index_d = i
 
     def make_vertex(self, g):
         token = g.addV('document')
-        for key, value in attr.asdict(self).items():
-            if key in ('sentences'):
+        for key, value in attr.asdict(self, recurse=False).items():
+            if key in ('sentences',):
                 continue
             token.property(key, value)
         return token.next()

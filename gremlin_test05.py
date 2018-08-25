@@ -15,7 +15,8 @@ load_statics(globals())
 nlp = spacy.load('en_core_web_sm')
 graph = Graph()
 traversal = graph.traversal()
-g = traversal.withRemote(DriverRemoteConnection('ws://localhost:8182/gremlin', 'g'))
+con=DriverRemoteConnection('ws://localhost:8182/gremlin', 'g')
+g = traversal.withRemote(con)
 g.V().drop().toList()
 
 # I hope that a study of very long sentences will arm you with strategies that are almost as diverse as the sentences themselves, such as: starting each clause with the same word, tilting with dependent clauses toward a revelation at the end, padding with parentheticals, showing great latitude toward standard punctuation, rabbit-trailing away from the initial subject, encapsulating an entire life, and lastly, as this sentence is, celebrating the list.
@@ -47,13 +48,41 @@ def get_ids(verteces):
 #
 # result=print(result.toList())
 
-query = g.V().has(
-    'lemma',
-    'love'
-).where(x.out(
-    'dep'
-).has('lemma','jane').as_('where_jane'))
-results = query.select('where_jane').toList()
-print(results)
-results
+# query = g.V().has(
+#     'lemma',
+#     'love'
+# ).where(x.out(
+#     'dep'
+# ).has('lemma','jane').as_('where_jane'))
+# results = query.select('where_jane').toList()
+#print(results)
+#results
+def make_token(g, **kwargs):
+    token = g.addV('token')
+    for key, value in kwargs.items():
+        if value is not None:
+            token.property(key, value)
+    return token
 g
+v=make_token(g,test=['a','b','c'])
+to_python(v)
+
+q=g.V().has('lemma','love').as_('e').as_('e_vm').select('e').out('dep').union(x.has('lemma','peter').as_('p').store('ps'),x.has('lemma','jane').as_('j'))
+r=q.select(Pop.all_,'e').as_('entity').select(Pop.first,'e').path().toList()
+
+subgraph = g.E().hasLabel('dep').subgraph('subGraph').cap('subGraph').next()
+subgraph_loves=g.V().has('lemma','love').outE().subgraph('subGraph').cap('subGraph').next()
+from gremlin_python.structure.io.graphsonV3d0 import GraphSONWriter, BytecodeSerializer
+GraphSONWriter().toDict(dict(token='test',prop='val'))
+q=g.V().has('lemma','peter').as_('test')
+BytecodeSerializer().dictify(q.bytecode,GraphSONWriter())
+GraphSONWriter().writeObject(g.V().repeat(x.out()).times(2).name)
+GraphSONWriter().writeObject(subgraph)
+r=q.toList()
+q.side_effects
+con.submit(r'graph.io(graphml()).writeGraph("d:/graph.graphml")')
+
+
+
+#g.V().has('lemma','cellar').toList()
+

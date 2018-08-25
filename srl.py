@@ -61,7 +61,7 @@ def demo():
     #nlp = spacy.load("en")
     nlp = spacy.load('en_core_web_sm')
     nlp.add_pipe(SRLComponent(), after='ner')
-    doc = nlp("Jane was loved by Peter.")
+    doc = nlp("Peter loved Jane for a little while last night in Vegas for the sake of it.")
     for w in doc:
         if w.pos_ == "VERB":
             print("('{}', '{}', '{}')".format(w._.srl_arg0, w, w._.srl_arg1))
