@@ -293,6 +293,7 @@ class Token(Element):
     # lefts = attr.ib(factory=list, metadata=as_tags('impure'))
     # rights = attr.ib(factory=list, metadata=as_tags('impure'))
     children = attr.ib(factory=list, metadata=as_tags('impure'))
+    #vertex = attr.ib(default=None, metadata=as_tags('impure'))
 
     def __attrs_post_init__(self):
 
@@ -326,15 +327,15 @@ class Token(Element):
         for i, child in enumerate(self.subtree):
             child.var_count = var_counts[i]
 
-        self.orth_phrase = ''.join(
+        self.orth_phrase = self.orth_phrase or ''.join(
             child.text_with_ws or '' for child in self.subtree
         ).strip()
 
-        self.orth_phrase_len = len(self.orth_phrase)
-        self.orth_len = len(self.orth or '')
-        self.start = self.index_char
-        self.end = self.index_char + len(self.orth or '')
-        self.index_from = self.index_word - 1
+        self.orth_phrase_len = self.orth_phrase_len or len(self.orth_phrase)
+        self.orth_len = self.orth_len or len(self.orth or '')
+        self.start = self.start or self.index_char
+        self.end = self.end or self.index_char + len(self.orth or '')
+        self.index_from = self.index_from or self.index_word - 1
 
     def to_graph(self, g):
 
@@ -436,8 +437,13 @@ class Token(Element):
         return cls(**d)
 
     @classmethod
-    def from_vertex(cls, v):
-        v
+    def from_vertex(cls, v, g):
+
+
+        vm=g.V(v).valueMap().next()
+        vm={k:v[0] for k,v in vm.items()}
+        return cls(**vm)
+        #graphson=g.E().hasLabel('dep').tree().next()
 
 
 

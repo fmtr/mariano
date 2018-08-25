@@ -9,12 +9,20 @@ def test_equality():
     d=test_sentence.to_dict()
     test_from_dict=search.Token.from_dict(d)
 
-    vertices=[c.vertex for c in test_sentence.subtree]
-    g.V(*vertices).drop().toList()
+
     #for c in test_sentence.subtree:
     #    g.V(c.vertex).drop()
     assert test_sentence==test_from_dict
-    #g.V(vertex).drop().toList()
+
+    test_from_vertex=search.Token.from_vertex(vertex,g)
+
+    test_sentence.children=[]
+    eq=test_sentence.to_dict() == test_from_dict.to_dict()
+    for k in test_sentence.to_dict().keys()|test_from_vertex.to_dict().keys():
+        print(k,test_sentence.to_dict()[k],test_from_vertex.to_dict()[k])
+    assert test_sentence==test_from_vertex
+    vertices = [c.vertex for c in test_sentence.subtree]
+    g.V(*vertices).drop().toList()
 
 
 
