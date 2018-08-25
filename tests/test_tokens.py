@@ -1,17 +1,5 @@
-import search
-
 from tests.tools import param_query
-
-loves = search.Token(lemma='love')
-peter = search.Token(lemma='peter', dep='nsubj')
-mike = search.Token(lemma='mike', dep='nsubj')
-jane = search.Token(lemma='jane', dep='dobj')
-thin = search.Token(lemma='thin', dep='amod')
-amanda = search.Token(lemma='amanda', dep='dobj')
-football = search.Token(lemma='football', dep='dobj')
-hot = search.Token(lemma='hot', dep='amod')
-curry = search.Token(lemma='curry', dep='dobj', lefts=[hot])
-dancing = search.Token(lemma='dancing', dep='dobj')
+from tests.fixtures import *
 
 
 @param_query
@@ -49,8 +37,8 @@ def test_token_single_lemma_dep(request, func):
 
 @param_query
 def test_token_dep_parent_pos_child(request, func):
-    amod_parent = search.Token(lefts=[search.Token(dep='amod')])
-    query = search.Token(pos='VERB', rights=[amod_parent])
+    amod_parent = search.Token(children=[search.Token(dep='amod')])
+    query = search.Token(pos='VERB', children=[amod_parent])
     func(query, request)
 
 @param_query
