@@ -290,10 +290,9 @@ class Token(Element):
 
     name = attr.ib(default=None, metadata=as_tags('impure'))
     output = attr.ib(default=lambda vm: vm.get('orth'), metadata=as_tags('impure'))
-    # lefts = attr.ib(factory=list, metadata=as_tags('impure'))
-    # rights = attr.ib(factory=list, metadata=as_tags('impure'))
     children = attr.ib(factory=list, metadata=as_tags('impure'))
-    #vertex = attr.ib(default=None, metadata=as_tags('impure'))
+
+    vertex = attr.ib(default=None, metadata=as_tags('impure'))
 
     def __attrs_post_init__(self):
 
@@ -342,26 +341,25 @@ class Token(Element):
         props = {
             k: v for k, v in attr.asdict(self, recurse=False).items()
             if 'impure' not in self.attrib_metadata[k].get('tags', set())
-            # k not in ('lefts', 'rights', 'children', 'parent', 'output')
         }
 
         self.vertex = self.make_token(g, **props)
-
-        # children_lat = (
-        #         [['left', child] for child in self.lefts] +
-        #         [['right', child] for child in self.rights]
-        # )
-
-        vertex_children = {}
-        for child in self.children:
-            vertex_child = child.to_graph(g)
-            vertex_children[child.index_word] = vertex_child
-            dep = make_dep(g, self.vertex, 'dep', vertex_child, lat=child.laterality,
-                           type=child.dep)
-
+        self.to_graph_children(g)
         self.to_graph_seq(g)
 
         return self.vertex
+
+    def to_graph_children(self, g):
+        for child in self.children:
+            vertex_child = child.to_graph(g)
+            dep = make_dep(
+                g,
+                self.vertex,
+                'dep',
+                vertex_child,
+                lat=child.laterality,
+                type=child.dep
+            )
 
     def to_graph_seq(self, g):
 
@@ -416,8 +414,6 @@ class Token(Element):
             index_char=token.idx,
             index_word=token.i,
             laterality=laterality,
-            # lefts=[cls.from_spacy(c) for c in token.lefts],
-            # rights=[cls.from_spacy(c) for c in token.rights],
             children=children,
             tense=cls.TENSES.get(token.tag_),
             negated=any(c.dep_ == 'neg' for c in token.children),
@@ -426,28 +422,29 @@ class Token(Element):
 
     def to_dict(self):
 
-        def f(c, k):
+        def filter(c, k):
             return 'recursive' not in c.metadata.get('tags', set())
 
-        return attr.asdict(self, filter=f)
+        return attr.asdict(self, filter=filter)
 
     @classmethod
     def from_dict(cls, d):
-        d['children']=[cls.from_dict(c) for c in d.get('children',[])]
+        d['children'] = [cls.from_dict(c) for c in d.get('children', [])]
         return cls(**d)
 
     @classmethod
-    def from_vertex(cls, v, g):
+    def from_vertex(cls, v, g, recurse=True):
 
-        child_nodes=g.V(v).out('dep').toList()
-        children=[cls.from_vertex(cv,g) for cv in child_nodes]
-        vm=g.V(v).valueMap().next()
-        vm={k:v[0] for k,v in vm.items()}
-        vm['children']=children
-        return cls(**vm)
-        #graphson=g.E().hasLabel('dep').tree().next()
+        value_map = g.V(v).valueMap().next()
+        value_map = {k: v[0] for k, v in value_map.items()}
+        value_map['vertex'] = v
 
+        if recurse:
+            child_nodes = g.V(v).out('dep').toList()
+            children = [cls.from_vertex(cv, g) for cv in child_nodes]
+            value_map['children'] = children
 
+        return cls(**value_map)
 
 
 @attr.s
