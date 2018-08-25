@@ -25,8 +25,7 @@ def remove_from_graph(token):
 @pytest.mark.parametrize('sentence', sentences)
 def test_to_from_dict_vertex(sentence):
     token = to_graph(sentence)
-    as_dict = token.to_dict()
-    token_from_dict = search.Token.from_dict(as_dict)
+    token_from_dict = search.Token.from_dict(token.to_dict())
     token_from_vertex = search.Token.from_vertex(token.vertex, g)
     remove_from_graph(token)
 
