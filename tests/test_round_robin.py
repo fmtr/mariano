@@ -16,7 +16,7 @@ def test_equality():
 
     test_from_vertex=search.Token.from_vertex(vertex,g)
 
-    test_sentence.children=[]
+    #test_sentence.children=[]
     eq=test_sentence.to_dict() == test_from_dict.to_dict()
     for k in test_sentence.to_dict().keys()|test_from_vertex.to_dict().keys():
         print(k,test_sentence.to_dict()[k],test_from_vertex.to_dict()[k])

@@ -439,9 +439,11 @@ class Token(Element):
     @classmethod
     def from_vertex(cls, v, g):
 
-
+        child_nodes=g.V(v).out('dep').toList()
+        children=[cls.from_vertex(cv,g) for cv in child_nodes]
         vm=g.V(v).valueMap().next()
         vm={k:v[0] for k,v in vm.items()}
+        vm['children']=children
         return cls(**vm)
         #graphson=g.E().hasLabel('dep').tree().next()
 
