@@ -12,6 +12,12 @@ g.V().union(
     ).outE().hasLabel(
         'sentence'
     ).inV().hasLabel(
+        'Sentence'
+    ).as_(
+        '*Sentence*_01'
+    ).outE().hasLabel(
+        'root'
+    ).inV().hasLabel(
         'Token'
     ).has(
         'lemma',
@@ -30,6 +36,8 @@ g.V().union(
     ).select(
         'love_01'
     ).select(
+        '*Sentence*_01'
+    ).select(
         '*Document*_01'
     ),
     x.hasLabel(
@@ -39,12 +47,20 @@ g.V().union(
     ).outE().hasLabel(
         'sentence'
     ).inV().hasLabel(
+        'Sentence'
+    ).as_(
+        '*Sentence*_02'
+    ).outE().hasLabel(
+        'root'
+    ).inV().hasLabel(
         'Token'
     ).has(
         'lemma',
         'hat'
     ).as_(
         'hat_01'
+    ).select(
+        '*Sentence*_02'
     ).select(
         '*Document*_02'
     )

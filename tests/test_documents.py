@@ -40,12 +40,13 @@ def test_document_sentence_union(request, func):
     )
     func(query, request)
 
+
 @param_query
 def test_document_union(request, func):
     loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
     hates = search.Token(lemma='hat')
     docs = [
-        search.Document(sentences=[token])
+        search.Document(sentences=[search.Sentence(root=token)])
         for token in (loves, hates)
     ]
     query = search.Union(contents=docs)
