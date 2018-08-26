@@ -278,7 +278,7 @@ class Token(ElementQuery, ElementGraph):
     index_word = attr.ib(default=0)
 
     text_lower = attr.ib(default=None)
-    orth_len = attr.ib(default=None)
+    text_len = attr.ib(default=None)
     text_phrase = attr.ib(default=None)
     text_phrase_len = attr.ib(default=None)
     start = attr.ib(default=None)
@@ -321,7 +321,7 @@ class Token(ElementQuery, ElementGraph):
         ).strip()
 
         self.text_phrase_len = self.text_phrase_len or len(self.text_phrase)
-        self.orth_len = self.orth_len or len(self.text or '')
+        self.text_len = self.text_len or len(self.text or '')
         self.start = self.start or self.index_char
         self.end = self.end or self.index_char + len(self.text or '')
         self.index_from = self.index_from or self.index_word - 1
@@ -406,6 +406,8 @@ class Token(ElementQuery, ElementGraph):
         lefts = [cls.from_spacy(c, laterality='left') for c in token.lefts]
         rights = [cls.from_spacy(c, laterality='right') for c in token.rights]
         children = lefts + rights
+
+        
 
         return cls(
             pos=token.pos_,
@@ -558,7 +560,7 @@ class Container(Token):
     LAST = 'last'
     LONGEST = 'longest'
     LONGEST_HEAD = 'longest_head'
-    _LONGEST_MAP = {LONGEST: 'text_phrase_len', LONGEST_HEAD: 'orth_len'}
+    _LONGEST_MAP = {LONGEST: 'text_phrase_len', LONGEST_HEAD: 'text_len'}
 
     _operator = 'union'
     take = None
