@@ -41,6 +41,8 @@
   "test_containers.py::test_repeat_unlimited_take_longest[compare_results]",
   "test_sentences.py::test_sentence_basic[compare_query]",
   "test_sentences.py::test_sentence_basic[compare_results]",
+  "test_sentences.py::test_sentence_root_basic[compare_query]",
+  "test_sentences.py::test_sentence_root_basic[compare_results]",
   "test_to_from_x.py::test_to_from_dict_vertex[Steve loved Amanda until Wednesday.]",
   "test_to_from_x.py::test_to_from_dict_vertex[Paul and Mike had a beer one cold February.]",
   "test_to_from_x.py::test_to_from_dict_vertex[Graham thought that Jennifer liked gardening, but she hated it.]",
