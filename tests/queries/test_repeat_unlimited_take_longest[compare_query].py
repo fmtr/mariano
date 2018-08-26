@@ -25,7 +25,7 @@ g.V().has(
 ).order(
     Scope.local
 ).by(
-    'orth_len',
+    'text_len',
     Order.decr
 ).limit(
     Scope.local,

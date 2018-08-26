@@ -60,6 +60,13 @@ class ElementGraph:
 class ElementQuery:
 
 
+    def get_args(self, filter_out=set()):
+
+        def filter(c, k):
+            return not filter_out&c.metadata.get('tags', set())
+
+        return attr.asdict(self, filter=filter)
+
     def get_contents_children(self):
         # query
         return self.children
@@ -85,9 +92,12 @@ class ElementQuery:
         as_dict = attr.asdict(self, recurse=False)
         keys = 'text', 'lemma', 'tag', 'pos', 'dep', 'tense', 'negated'
         as_dict = {k: v for k, v in as_dict.items() if v and k in keys}
-        for k, v in as_dict.items():
-            v = self.get_vertex_alt(v)
-            stem = stem.has(k, v)
+
+
+        for k, v in self.get_args(filter_out={'structured','query'}).items():
+            if v:
+                v = self.get_vertex_alt(v)
+                stem = stem.has(k, v)
 
         return stem
 
@@ -254,7 +264,7 @@ class ElementQuery:
         return self
 
 
-# to_meta('impure') = {'impure': True}
+# to_meta('structured') = {'structured': True}
 
 def as_tags(*keys):
     return {'tags': set(keys)}
@@ -288,15 +298,19 @@ class Token(ElementQuery, ElementGraph):
     index_from = attr.ib(default=None)
     tense = attr.ib(default=None)
     negated = attr.ib(default=None)
-
-    parent = attr.ib(default=None, metadata=as_tags('impure', 'recursive'), cmp=False)
     laterality = attr.ib(default=None)
 
-    name = attr.ib(default=None, metadata=as_tags('impure'))
-    output = attr.ib(default=lambda vm: vm.get('text'), metadata=as_tags('impure'))
-    children = attr.ib(factory=list, metadata=as_tags('impure'))
-
-    vertex = attr.ib(default=None, metadata=as_tags('impure'))
+    #q+g: structured/regressive. don't write to vertex OR involve in to_dict, etc.
+    parent = attr.ib(default=None, metadata=as_tags('structured', 'regressive'), cmp=False)
+    #q+g: structured, but NOT regressive. so don't write to vertex.
+    children = attr.ib(factory=list, metadata=as_tags('structured'))
+    
+    #q only. (so will never be involved in to_graph)
+    name = attr.ib(default=None, metadata=as_tags('structured','query'))
+    output = attr.ib(default=lambda vm: vm.get('text'), metadata=as_tags('structured','query'))
+    
+    #g only. don't write to graph.
+    vertex = attr.ib(default=None, metadata=as_tags('structured'))
 
     def build_tag_args(self):
         tag_args = {}
@@ -306,12 +320,6 @@ class Token(ElementQuery, ElementGraph):
                 tag_args[tag].add(arg.name)
         self.tag_args=tag_args
 
-    def get_args(self, filter_out=set()):
-
-        def filter(c, k):
-            return not filter_out&c.metadata.get('tags', set())
-
-        return attr.asdict(self, filter=filter)
 
     def __attrs_post_init__(self):
 
@@ -327,8 +335,8 @@ class Token(ElementQuery, ElementGraph):
             for k in attr.fields_dict(type(self)).keys()
         }
 
-        if self.text and not self.text_with_ws:
-            self.text_with_ws = f'{self.text} '
+        #if self.text and not self.text_with_ws:
+        #    self.text_with_ws = f'{self.text} '
 
         self.children = sorted(self.children, key=lambda c: c.index_word)
         self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_word)
@@ -357,10 +365,7 @@ class Token(ElementQuery, ElementGraph):
 
     def to_graph(self, g):
 
-        props = {
-            k: v for k, v in attr.asdict(self, recurse=False).items()
-            if 'impure' not in self.attrib_metadata[k].get('tags', set())
-        }
+        props = self.get_args(filter_out={'structured','query'})
 
         self.vertex = self.make_token(g, **props)
         self.to_graph_children(g)
@@ -446,7 +451,7 @@ class Token(ElementQuery, ElementGraph):
 
     def to_dict(self):
 
-        return self.get_args(filter_out={'recursive'})
+        return self.get_args(filter_out={'regressive'})
 
     @classmethod
     def from_dict(cls, d):
