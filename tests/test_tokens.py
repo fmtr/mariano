@@ -19,8 +19,8 @@ def test_tokens_specific_03(request, func):
 
 
 @param_query
-def test_token_single_lemma_orth(request, func):
-    query = search.Token(lemma='love', orth='loved')
+def test_token_single_lemma_text(request, func):
+    query = search.Token(lemma='love', text='loved')
     func(query, request)
 
 
@@ -58,7 +58,7 @@ def test_token_pos_propn(request, func):
 @param_query
 def test_token_all_properties_unions(request, func):
     query = search.Token(
-        lemma=['peter', 'jane'], dep=['nsubj', 'dobj'], orth=['Peter', 'Jane'],
+        lemma=['peter', 'jane'], dep=['nsubj', 'dobj'], text=['Peter', 'Jane'],
         pos=['NOUN', 'PROPN'], tag=['NNP', 'NNP']
     )
     func(query, request)

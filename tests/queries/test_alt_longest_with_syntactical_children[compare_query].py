@@ -40,7 +40,7 @@ g.V().as_(
 ).order(
     Scope.local
 ).by(
-    'orth_phrase_len',
+    'text_phrase_len',
     Order.decr
 ).limit(
     Scope.local,

@@ -29,11 +29,11 @@ def verb(children=None, negated=False, dep=None, tag=None):
 
 
 def word(text=None, children=None, negated=False, dep=None, tag=None, pos=None):
-    return token('orth_lower', text=text, children=children, negated=negated, dep=dep, tag=tag, pos=pos)
+    return token('text_lower', text=text, children=children, negated=negated, dep=dep, tag=tag, pos=pos)
 
 
 def word_cs(text=None, children=None, negated=False, dep=None, tag=None, pos=None):
-    return token('orth',  text=text, children=children, negated=negated, dep=dep, tag=tag, pos=pos)
+    return token('text',  text=text, children=children, negated=negated, dep=dep, tag=tag, pos=pos)
 
 
 def lemma(text=None, children=None, negated=False, dep=None, tag=None, pos=None):

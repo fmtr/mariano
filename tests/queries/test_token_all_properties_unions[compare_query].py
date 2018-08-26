@@ -14,7 +14,7 @@ g.V().has(
     'lemma',
     P.within('jane', 'peter')
 ).has(
-    'orth',
+    'text',
     P.within('Jane', 'Peter')
 ).has(
     'dep',

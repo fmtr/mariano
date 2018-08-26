@@ -8,7 +8,7 @@ g.V().has(
     'lemma',
     'love'
 ).has(
-    'orth',
+    'text',
     'loved'
 ).as_(
     'loved_01'

@@ -121,9 +121,9 @@ def to_graph(token):
     vertex = make_token(
         pos=token.pos_,
         lemma=token.lemma_,
-        orth=token.orth_,
+        text=token.orth_,
         dep=token.dep_,
-        orth_phrase=''.join(child.text_with_ws for child in token.get_subtree).strip()
+        text_phrase=''.join(child.text_with_ws for child in token.get_subtree).strip()
     )
 
     token_data = make_vector(token)

@@ -68,7 +68,7 @@ noun_chain = union(
     ) @ 'root',
 
 ) @ 'union'
-noun_chain.output = lambda vm: vm.get('orth')
+noun_chain.output = lambda vm: vm.get('text')
 
 
 # (verb() /
@@ -97,7 +97,7 @@ query = verb(
         # noun_chain
     ]
 ) @ 'verb'
-noun_chain.output = lambda vm: vm.get('orth')
+noun_chain.output = lambda vm: vm.get('text')
 query.print(g)
 
 table = query.get_results_cols(g)

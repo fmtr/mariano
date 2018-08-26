@@ -47,9 +47,9 @@ def to_graph(token):
     vertex = make_token(
         pos=token.pos_,
         lemma=token.lemma_,
-        orth=token.orth_,
+        text=token.orth_,
         dep=token.dep_,
-        orth_phrase=''.join(child.text_with_ws for child in token.get_subtree).strip(),
+        text_phrase=''.join(child.text_with_ws for child in token.get_subtree).strip(),
         start=token.idx,
         end=token.idx+len(token.orth_),
         index=token.i,
@@ -191,7 +191,7 @@ trav = build_full_trav(search_term)
 results = trav.toList()
 print(results)
 
-#results_gold = "[{'v0': [{'lemma': ['peter'], 'orth_phrase': ['Peter'], 'orth': ['Peter'], 'pos': ['PROPN'], 'dep': ['nsubj']}], 'v1': [{'lemma': ['jane'], 'orth_phrase': ['thin Jane'], 'orth': ['Jane'], 'pos': ['PROPN'], 'dep': ['dobj']}], 'root': [{'lemma': ['love'], 'orth_phrase': ['Peter madly loves thin Jane'], 'orth': ['loves'], 'pos': ['VERB'], 'dep': ['ROOT']}, {'lemma': ['madly'], 'orth_phrase': ['madly'], 'orth': ['madly'], 'pos': ['ADV'], 'dep': ['advmod']}]}]"
+#results_gold = "[{'v0': [{'lemma': ['peter'], 'text_phrase': ['Peter'], 'text': ['Peter'], 'pos': ['PROPN'], 'dep': ['nsubj']}], 'v1': [{'lemma': ['jane'], 'text_phrase': ['thin Jane'], 'text': ['Jane'], 'pos': ['PROPN'], 'dep': ['dobj']}], 'root': [{'lemma': ['love'], 'text_phrase': ['Peter madly loves thin Jane'], 'text': ['loves'], 'pos': ['VERB'], 'dep': ['ROOT']}, {'lemma': ['madly'], 'text_phrase': ['madly'], 'text': ['madly'], 'pos': ['ADV'], 'dep': ['advmod']}]}]"
 #assert results_gold == repr(results)
 import numpy as np
 

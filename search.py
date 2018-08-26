@@ -46,26 +46,32 @@ def make_dep(g, parent, dep, child, **kwargs):
 
 
 @attr.s
-class Element:
-
+class ElementGraph:
     def make_token(self, g, **kwargs):
+        # to graph
         token = g.addV('Token')
         for key, value in kwargs.items():
             if value is not None:
                 token.property(key, value)
         return token.next()
 
+
+@attr.s
+class ElementQuery:
+
+
     def get_contents_children(self):
+        # query
         return self.children
 
     def get_subtree(self):
-
+        # query
         yield self
         for child in self.get_contents_children():
             yield from child.get_subtree()
 
     def get_vertex_alt(self, value):
-
+        # query
         if type(value) in {str, int, float, P, bool}:
             return value
         else:
@@ -75,9 +81,9 @@ class Element:
                 return P.within(*value)
 
     def get_vertex_properties(self, stem):
-
+        #query
         as_dict = attr.asdict(self, recurse=False)
-        keys = 'orth', 'lemma', 'tag', 'pos', 'dep', 'tense', 'negated'
+        keys = 'text', 'lemma', 'tag', 'pos', 'dep', 'tense', 'negated'
         as_dict = {k: v for k, v in as_dict.items() if v and k in keys}
         for k, v in as_dict.items():
             v = self.get_vertex_alt(v)
@@ -86,7 +92,7 @@ class Element:
         return stem
 
     def apply_rel(self, stem, drct, *rel):
-
+        #query
         if not drct:
             return stem
 
@@ -120,69 +126,44 @@ class Element:
         return stem
 
     def get_subquery(self, stem, drct, rel):
-
+        #query
         stem = self.apply_rel(stem, drct, rel)
         stem = self.get_vertex_properties(stem).as_(self.var)
         stem = self.get_subquery_children(stem)
         return stem
 
     def get_subquery_children(self, stem):
-
+        #query
         for child in self.children:
             stem = child.get_subquery(stem, 'out', 'dep')
             stem = stem.select(self.var)
 
         return stem
 
-    def get_var_selects(self, stem):
-        vars = []
-        for child in self.subtree:
-            vars += [
-                child.var,
-                # child.var+'_desc'
-            ]
-
-        for var in vars:
-            stem = stem.choose(
-                x.select(var),
-                x.select(var),
-                x.constant([]).as_(var)
-            )
-
-        return stem.select(*vars)
-
     def get_query(self, g):
-
+        #query
         stem = self.get_subquery(g.V(), None, None)
-        #stem = self.get_var_selects(stem)
+        # stem = self.get_var_selects(stem)
 
         return stem
 
     def get_results(self, g):
-
+        #query
         return self.get_query(g).path().toList()
 
     def get_results_vms(self, g):
-
+        #query
         results_test = []
-        paths=self.get_results(g)
+        paths = self.get_results(g)
         if type(paths) is not list:
-            paths=[paths]
-
-        column_names=[c.var for c in self.subtree]
+            paths = [paths]
 
         for path in paths:
-            result={}
-            for labels,object in zip(path.labels,path.objects):
+            result = {c.var:None for c in self.subtree}
+            for labels, object in zip(path.labels, path.objects):
                 for label in labels:
                     if object:
-                        result[label]=object
-            for cn in column_names:
-                if cn not in result:
-                    result[cn]=None
-
-            #if type(result) is Vertex:
-            #    result = {self.var: result}
+                        result[label] = object
 
             result_test = {}
             for k, v in result.items():
@@ -197,7 +178,7 @@ class Element:
         return results_test
 
     def get_results_cols(self, g):
-
+        #query
         from collections import OrderedDict
 
         vms = self.get_results_vms(g)
@@ -221,11 +202,11 @@ class Element:
         return df
 
     def get_results_test(self, g):
-
+        #query
         results = self.get_results(g)
 
         if results and type(results[0]) is Vertex:
-            return [g.V(v).valueMap().toList()[0].get('orth', [None])[0] for v in results]
+            return [g.V(v).valueMap().toList()[0].get('text', [None])[0] for v in results]
 
         results_test = []
 
@@ -236,33 +217,39 @@ class Element:
                 k = k.rsplit('_', 1)[0]
                 if v:
                     vms = g.V(v).valueMap().toList()
-                    orth = vms[0].get('orth', [None])[0]
+                    text = vms[0].get('text', [None])[0]
                 else:
-                    orth = ''
-                result_test[k] = orth
+                    text = ''
+                result_test[k] = text
             results_test.append(result_test)
 
         return results_test
 
     def print(self, g, stream=print):
+        #query
         stream(to_python(self.get_query(g)))
 
     @property
     def var_prefix(self):
-        return self.orth or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
+        #query
+        return self.text or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
 
     @property
     def var_suffix(self):
+        #query
         return self.var_count
 
     @property
     def var(self):
+        #query
         return f'{self.var_prefix}_{str(self.var_suffix).zfill(2)}'
 
     def __neg__(self):
+        #query
         return Not(item=self)
 
     def __matmul__(self, other):
+        #query
         self.name = other
         return self
 
@@ -274,7 +261,7 @@ def as_tags(*keys):
 
 
 @attr.s
-class Token(Element):
+class Token(ElementQuery, ElementGraph):
     TENSES = {
         'VB': 'present', 'VBD': 'past', 'VBG': 'present', 'VBN': 'past', 'VBP': 'present',
         'VBZ': 'present'
@@ -284,16 +271,16 @@ class Token(Element):
     tag = attr.ib(default=None)
     lemma = attr.ib(default=None)
 
-    orth = attr.ib(default=None)
+    text = attr.ib(default=None)
     text_with_ws = attr.ib(default=None)
     dep = attr.ib(default=None)
     index_char = attr.ib(default=0)
     index_word = attr.ib(default=0)
 
-    orth_lower = attr.ib(default=None)
+    text_lower = attr.ib(default=None)
     orth_len = attr.ib(default=None)
-    orth_phrase = attr.ib(default=None)
-    orth_phrase_len = attr.ib(default=None)
+    text_phrase = attr.ib(default=None)
+    text_phrase_len = attr.ib(default=None)
     start = attr.ib(default=None)
     end = attr.ib(default=None)
     index_from = attr.ib(default=None)
@@ -304,7 +291,7 @@ class Token(Element):
     laterality = attr.ib(default=None)
 
     name = attr.ib(default=None, metadata=as_tags('impure'))
-    output = attr.ib(default=lambda vm: vm.get('orth'), metadata=as_tags('impure'))
+    output = attr.ib(default=lambda vm: vm.get('text'), metadata=as_tags('impure'))
     children = attr.ib(factory=list, metadata=as_tags('impure'))
 
     vertex = attr.ib(default=None, metadata=as_tags('impure'))
@@ -321,22 +308,22 @@ class Token(Element):
             for k in attr.fields_dict(type(self)).keys()
         }
 
-        if self.orth and not self.text_with_ws:
-            self.text_with_ws = f'{self.orth} '
+        if self.text and not self.text_with_ws:
+            self.text_with_ws = f'{self.text} '
 
         self.children = sorted(self.children, key=lambda c: c.index_word)
         self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_word)
 
         self.apply_child_var_counts()
 
-        self.orth_phrase = self.orth_phrase or ''.join(
+        self.text_phrase = self.text_phrase or ''.join(
             child.text_with_ws or '' for child in self.subtree
         ).strip()
 
-        self.orth_phrase_len = self.orth_phrase_len or len(self.orth_phrase)
-        self.orth_len = self.orth_len or len(self.orth or '')
+        self.text_phrase_len = self.text_phrase_len or len(self.text_phrase)
+        self.orth_len = self.orth_len or len(self.text or '')
         self.start = self.start or self.index_char
-        self.end = self.end or self.index_char + len(self.orth or '')
+        self.end = self.end or self.index_char + len(self.text or '')
         self.index_from = self.index_from or self.index_word - 1
 
     def apply_child_var_counts(self):
@@ -424,7 +411,7 @@ class Token(Element):
             pos=token.pos_,
             tag=token.tag_,
             lemma=token.lemma_,
-            orth=token.orth_,
+            text=token.orth_,
             text_with_ws=token.text_with_ws,
             dep=token.dep_,
             index_char=token.idx,
@@ -433,7 +420,7 @@ class Token(Element):
             children=children,
             tense=cls.TENSES.get(token.tag_),
             negated=any(c.dep_ == 'neg' for c in token.children),
-            orth_lower=token.orth_.lower()
+            text_lower=token.orth_.lower()
         )
 
     def to_dict(self):
@@ -464,7 +451,7 @@ class Token(Element):
 
 
 @attr.s
-class SynonymSet(Element):
+class SynonymSet(ElementQuery):
     name = attr.ib()
 
 
@@ -571,7 +558,7 @@ class Container(Token):
     LAST = 'last'
     LONGEST = 'longest'
     LONGEST_HEAD = 'longest_head'
-    _LONGEST_MAP = {LONGEST: 'orth_phrase_len', LONGEST_HEAD: 'orth_len'}
+    _LONGEST_MAP = {LONGEST: 'text_phrase_len', LONGEST_HEAD: 'orth_len'}
 
     _operator = 'union'
     take = None
