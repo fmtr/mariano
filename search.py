@@ -323,10 +323,13 @@ class Token(ElementQuery, ElementGraph):
 
     def __attrs_post_init__(self):
 
-        self.children = sorted(self.children, key=lambda c: c.index_word)
-        self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_word)
+        self.children = sorted(self.children, key=lambda c: c.child_order_values())
+        self.subtree = sorted(self.get_subtree(), key=lambda c: c.child_order_values())
 
         self.apply_child_var_counts()
+        self.init_phrases()
+
+    def init_phrases(self):
 
         self.text_phrase = self.text_phrase or ''.join(
             child.text_with_ws or '' for child in self.subtree
@@ -567,12 +570,8 @@ class Container(Token):
     _operator = 'union'
     take = None
 
-    def __attrs_post_init__(self):
-
-        self.children = sorted(self.children, key=lambda c: c.child_order_values())
-        self.subtree = sorted(self.get_subtree(), key=lambda c: c.child_order_values())
-
-        self.apply_child_var_counts()
+    def init_phrases(self):
+        pass
 
     def get_contents_children(self):
         return self.contents + self.children
