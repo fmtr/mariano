@@ -476,8 +476,7 @@ class Sentence(ElementGraph, ElementQuery):
     DEP = 'root'
     root = attr.ib(default=None, metadata=as_tags('structured'))
     text = attr.ib(default=None)
-    index_d = attr.ib(default=None)
-    #pos = attr.ib(default='sentence')
+    index_document = attr.ib(default=None)
 
     def __attrs_post_init__(self):
 
@@ -502,14 +501,15 @@ class Sentence(ElementGraph, ElementQuery):
 
 
 @attr.s
-class Document(ElementGraph):
-    name = attr.ib()
-    sentences = attr.ib(metadata=as_tags('structured'))
+class Document(ElementGraph, ElementQuery):
+
+    name = attr.ib(default=None)
+    sentences = attr.ib(factory=list,metadata=as_tags('structured'))
     pos = attr.ib(default='document')
 
     def __attrs_post_init__(self):
         for i, sentence in enumerate(self.sentences):
-            sentence.index_d = i
+            sentence.index_document = i
 
     def to_graph(self, g):
         self.vertex = self.make_vertex(g)
