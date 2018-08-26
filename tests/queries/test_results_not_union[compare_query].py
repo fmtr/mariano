@@ -6,7 +6,9 @@ g = setup_graph()
 
 g.V().not_(
     x.union(
-        x.has(
+        x.hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'peter'
         ).has(
@@ -15,7 +17,9 @@ g.V().not_(
         ).as_(
             'peter_01'
         ),
-        x.has(
+        x.hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'jane'
         ).has(
@@ -24,7 +28,9 @@ g.V().not_(
         ).as_(
             'jane_01'
         ),
-        x.has(
+        x.hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'amanda'
         ).has(
@@ -33,7 +39,9 @@ g.V().not_(
         ).as_(
             'amanda_01'
         ),
-        x.has(
+        x.hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'curry'
         ).has(
@@ -46,7 +54,9 @@ g.V().not_(
         ).has(
             'type',
             'amod'
-        ).inV().has(
+        ).inV().hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'hot'
         ).has(
@@ -57,7 +67,9 @@ g.V().not_(
         ).select(
             'curry_01'
         ),
-        x.has(
+        x.hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'mike'
         ).has(

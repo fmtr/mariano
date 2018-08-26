@@ -32,7 +32,7 @@ in_rel = word(
     children=[noun(dep='pobj') @ 'The thing it was in']
 
 ) @ "The 'in' relation exactly"
-in_rel.output = lambda vm: vm.get('orth_len', 0) ** 2
+in_rel.output = lambda vm: vm.get('text_len', 0) ** 2
 
 preps = verb(
     children=[

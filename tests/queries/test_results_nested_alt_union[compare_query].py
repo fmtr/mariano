@@ -4,7 +4,9 @@ from gremlin_python.process.graph_traversal import __ as x
 from gremlin_python.process.traversal import P, Pop, Scope, Order
 g = setup_graph()
 
-g.V().as_(
+g.V().hasLabel(
+    'Token'
+).as_(
     '*Token*_01'
 ).as_(
     'Alternative(jane_Union(curry_football_peter))_01'
@@ -14,7 +16,9 @@ g.V().as_(
     ).has(
         'type',
         'dobj'
-    ).inV().has(
+    ).inV().hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'jane'
     ).has(
@@ -34,7 +38,9 @@ g.V().as_(
         ).has(
             'type',
             'dobj'
-        ).inV().has(
+        ).inV().hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'curry'
         ).has(
@@ -47,7 +53,9 @@ g.V().as_(
         ).has(
             'type',
             'amod'
-        ).inV().has(
+        ).inV().hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'hot'
         ).has(
@@ -63,7 +71,9 @@ g.V().as_(
         ).has(
             'type',
             'dobj'
-        ).inV().has(
+        ).inV().hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'football'
         ).has(
@@ -77,7 +87,9 @@ g.V().as_(
         ).has(
             'type',
             'nsubj'
-        ).inV().has(
+        ).inV().hasLabel(
+            'Token'
+        ).has(
             'lemma',
             'peter'
         ).has(

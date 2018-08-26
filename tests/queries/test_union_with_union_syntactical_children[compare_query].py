@@ -5,13 +5,17 @@ from gremlin_python.process.traversal import P, Pop, Scope, Order
 g = setup_graph()
 
 g.V().union(
-    x.has(
+    x.hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'curry'
     ).as_(
         'curry_01'
     ),
-    x.has(
+    x.hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'jane'
     ).has(
@@ -30,7 +34,9 @@ g.V().union(
     ).has(
         'type',
         'amod'
-    ).inV().has(
+    ).inV().hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'thin'
     ).has(
@@ -44,7 +50,9 @@ g.V().union(
     ).has(
         'type',
         'amod'
-    ).inV().has(
+    ).inV().hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'hot'
     ).has(

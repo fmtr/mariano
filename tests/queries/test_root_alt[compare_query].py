@@ -7,7 +7,9 @@ g = setup_graph()
 g.V().as_(
     'Alternative(peter_jane)_01'
 ).optional(
-    x.has(
+    x.hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'peter'
     ).has(
@@ -21,7 +23,9 @@ g.V().as_(
 ).select(
     'Alternative(peter_jane)_01'
 ).optional(
-    x.has(
+    x.hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'jane'
     ).has(

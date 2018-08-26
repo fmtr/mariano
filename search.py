@@ -58,6 +58,19 @@ class ElementGraph:
 @attr.s
 class ElementQuery:
 
+    def apply_child_var_counts(self):
+
+        counts = {}
+        var_counts = {}
+        for i, child in enumerate(self.subtree):
+            child.parent = self
+            counts.setdefault(repr(child.var_prefix), 0)
+            counts[repr(child.var_prefix)] += 1
+            var_counts[i] = counts[repr(child.var_prefix)]
+
+        for i, child in enumerate(self.subtree):
+            child.var_count = var_counts[i]
+
     def get_contents_children(self):
         # query
         return self.children
@@ -80,6 +93,7 @@ class ElementQuery:
 
     def get_vertex_properties(self, stem):
 
+        stem = stem.hasLabel(type(self).__name__)
         for k, v in self.get_args(filter_out={'structured', 'query'}).items():
             if v:
                 v = self.get_vertex_alt(v)
@@ -228,7 +242,7 @@ class ElementQuery:
     @property
     def var_prefix(self):
         # query
-        return self.text or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
+        return f'*{type(self).__name__}*'
 
     @property
     def var_suffix(self):
@@ -298,30 +312,7 @@ class Token(ElementQuery, ElementGraph):
     # g only. don't write to graph.
     vertex = attr.ib(default=None, metadata=as_tags('structured'))
 
-    def build_tag_args(self):
-        tag_args = {}
-        for name, arg in attr.fields_dict(type(self)).items():
-            for tag in arg.metadata.get('tags', set()):
-                tag_args.setdefault(tag, set())
-                tag_args[tag].add(arg.name)
-        self.tag_args = tag_args
-
     def __attrs_post_init__(self):
-
-        self.build_tag_args()
-
-        self.attrib_metadata = {
-            k: attr.fields_dict(type(self))[k].metadata
-            for k in attr.fields_dict(type(self)).keys()
-        }
-
-        self.attrib_tags = {
-            k: attr.fields_dict(type(self))[k].metadata.get('tags', set())
-            for k in attr.fields_dict(type(self)).keys()
-        }
-
-        # if self.text and not self.text_with_ws:
-        #    self.text_with_ws = f'{self.text} '
 
         self.children = sorted(self.children, key=lambda c: c.index_word)
         self.subtree = sorted(self.get_subtree(), key=lambda c: c.index_word)
@@ -333,19 +324,6 @@ class Token(ElementQuery, ElementGraph):
         ).strip()
 
         self.text_phrase_len = self.text_phrase_len or len(self.text_phrase)
-
-    def apply_child_var_counts(self):
-
-        counts = {}
-        var_counts = {}
-        for i, child in enumerate(self.subtree):
-            child.parent = self
-            counts.setdefault(repr(child.var_prefix), 0)
-            counts[repr(child.var_prefix)] += 1
-            var_counts[i] = counts[repr(child.var_prefix)]
-
-        for i, child in enumerate(self.subtree):
-            child.var_count = var_counts[i]
 
     def to_graph(self, g):
 
@@ -392,6 +370,11 @@ class Token(ElementQuery, ElementGraph):
     @property
     def root(self):
         return self.dep == 'ROOT'
+
+    @property
+    def var_prefix(self):
+        # query
+        return self.text or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
 
     @classmethod
     def from_text(cls, text, nlp, dep=None):
@@ -486,11 +469,20 @@ class Identity(Token):
 
 
 @attr.s
-class Sentence(ElementGraph):
-    root = attr.ib(metadata=as_tags('structured'))
-    text = attr.ib()
+class Sentence(ElementGraph, ElementQuery):
+    root = attr.ib(default=None, metadata=as_tags('structured'))
+    text = attr.ib(default=None)
     index_d = attr.ib(default=None)
-    pos = attr.ib(default='sentence')
+    #pos = attr.ib(default='sentence')
+
+    def __attrs_post_init__(self):
+
+        self.children = []
+        if self.root:
+            self.children += [self.root]
+        self.subtree = [self] + self.children
+
+        self.apply_child_var_counts()
 
     def to_graph(self, g):
         self.vertex = self.make_vertex(g)

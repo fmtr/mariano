@@ -4,21 +4,27 @@ from gremlin_python.process.graph_traversal import __ as x
 from gremlin_python.process.traversal import P, Pop, Scope, Order
 g = setup_graph()
 
-g.V().has(
+g.V().hasLabel(
+    'Token'
+).has(
     'pos',
     'VERB'
 ).as_(
     'VERB_01'
 ).outE().hasLabel(
     'dep'
-).inV().as_(
+).inV().hasLabel(
+    'Token'
+).as_(
     '*Token*_01'
 ).outE().hasLabel(
     'dep'
 ).has(
     'type',
     'amod'
-).inV().has(
+).inV().hasLabel(
+    'Token'
+).has(
     'dep',
     'amod'
 ).as_(

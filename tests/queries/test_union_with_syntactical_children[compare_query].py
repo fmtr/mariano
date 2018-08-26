@@ -5,7 +5,9 @@ from gremlin_python.process.traversal import P, Pop, Scope, Order
 g = setup_graph()
 
 g.V().union(
-    x.has(
+    x.hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'peter'
     ).has(
@@ -14,7 +16,9 @@ g.V().union(
     ).as_(
         'peter_01'
     ),
-    x.has(
+    x.hasLabel(
+        'Token'
+    ).has(
         'lemma',
         'jane'
     ).has(
@@ -32,7 +36,9 @@ g.V().union(
 ).has(
     'type',
     'amod'
-).inV().has(
+).inV().hasLabel(
+    'Token'
+).has(
     'lemma',
     'thin'
 ).has(

@@ -4,7 +4,9 @@ from gremlin_python.process.graph_traversal import __ as x
 from gremlin_python.process.traversal import P, Pop, Scope, Order
 g = setup_graph()
 
-g.V().has(
+g.V().hasLabel(
+    'Token'
+).has(
     'lemma',
     'love'
 ).as_(
@@ -14,7 +16,9 @@ g.V().has(
 ).has(
     'type',
     'nsubj'
-).inV().has(
+).inV().hasLabel(
+    'Token'
+).has(
     'lemma',
     'peter'
 ).has(
@@ -26,7 +30,9 @@ g.V().has(
     'love_01'
 ).outE().hasLabel(
     'dep'
-).inV().has(
+).inV().hasLabel(
+    'Token'
+).has(
     'lemma',
     'jane'
 ).has(
@@ -39,6 +45,8 @@ g.V().has(
 ).outV().has(
     'dep',
     'amod'
+).hasLabel(
+    'Token'
 ).has(
     'lemma',
     'thin'
