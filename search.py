@@ -36,29 +36,11 @@ def make_token(g, **kwargs):
     return token.next()
 
 
-def make_dep(g, parent, dep, child, **kwargs):
-    dep = g.V(parent).addE(dep)
-    for key, value in kwargs.items():
-        if value is not None:
-            dep.property(key, value)
-    dep = dep.to(g.V(child))
-    return dep.next()
+
 
 
 @attr.s
 class ElementGraph:
-    def make_token(self, g, **kwargs):
-        # to graph
-        token = g.addV('Token')
-        for key, value in kwargs.items():
-            if value is not None:
-                token.property(key, value)
-        return token.next()
-
-
-@attr.s
-class ElementQuery:
-
 
     def get_args(self, filter_out=set()):
 
@@ -66,6 +48,28 @@ class ElementQuery:
             return not filter_out&c.metadata.get('tags', set())
 
         return attr.asdict(self, filter=filter)
+
+    def make_vertex(self, g, **kwargs):
+        # to graph
+        token = g.addV(type(self).__name__)
+        for key, value in self.get_args(filter_out={'structured','query'}).items():
+            if value is not None:
+                token.property(key, value)
+        return token.next()
+
+    def make_dep(self,g, parent, dep, child, **kwargs):
+        dep = g.V(parent).addE(dep)
+        for key, value in kwargs.items():
+            if value is not None:
+                dep.property(key, value)
+        dep = dep.to(g.V(child))
+        return dep.next()
+
+@attr.s
+class ElementQuery:
+
+
+
 
     def get_contents_children(self):
         # query
@@ -88,11 +92,6 @@ class ElementQuery:
                 return P.within(*value)
 
     def get_vertex_properties(self, stem):
-        #query
-        as_dict = attr.asdict(self, recurse=False)
-        keys = 'text', 'lemma', 'tag', 'pos', 'dep', 'tense', 'negated'
-        as_dict = {k: v for k, v in as_dict.items() if v and k in keys}
-
 
         for k, v in self.get_args(filter_out={'structured','query'}).items():
             if v:
@@ -365,9 +364,7 @@ class Token(ElementQuery, ElementGraph):
 
     def to_graph(self, g):
 
-        props = self.get_args(filter_out={'structured','query'})
-
-        self.vertex = self.make_token(g, **props)
+        self.vertex = self.make_vertex(g)
         self.to_graph_children(g)
         self.to_graph_seq(g)
 
@@ -376,7 +373,7 @@ class Token(ElementQuery, ElementGraph):
     def to_graph_children(self, g):
         for child in self.children:
             vertex_child = child.to_graph(g)
-            dep = make_dep(
+            dep = self.make_dep(
                 g,
                 self.vertex,
                 'dep',
@@ -393,7 +390,7 @@ class Token(ElementQuery, ElementGraph):
                     if cb.index_word <= ca.index_word:
                         continue
                     if ca.index_word == cb.index_word - 1:
-                        make_dep(g, ca.vertex, 'seq', cb.vertex)
+                        self.make_dep(g, ca.vertex, 'seq', cb.vertex)
 
     def to_graph_conj_projection(self, g):
 
@@ -405,7 +402,7 @@ class Token(ElementQuery, ElementGraph):
         #         if cb==ca:
         #             continue
         #         if cb.dep=='conj':
-        #             make_dep(g, ca.parent.vertex, 'dep_cp',cb.vertex, type=ca.dep)
+        #             self.make_dep(g, ca.parent.vertex, 'dep_cp',cb.vertex, type=ca.dep)
 
     @property
     def root(self):
@@ -504,24 +501,16 @@ class Identity(Token):
 
 
 @attr.s
-class Sentence:
-    root = attr.ib()
+class Sentence(ElementGraph):
+    root = attr.ib(metadata=as_tags('structured'))
     text = attr.ib()
     index_d = attr.ib(default=None)
     pos = attr.ib(default='sentence')
 
-    def make_vertex(self, g):
-        token = g.addV('sentence')
-        for key, value in attr.asdict(self, recurse=False).items():
-            if key in ('root'):
-                continue
-            token.property(key, value)
-        return token.next()
-
     def to_graph(self, g):
         self.vertex = self.make_vertex(g)
         root_vertex = self.root.to_graph(g)
-        dep = make_dep(g, self.vertex, 'root', root_vertex)
+        dep = self.make_dep(g, self.vertex, 'root', root_vertex)
         return self.vertex
 
     @classmethod
@@ -534,30 +523,23 @@ class Sentence:
 
 
 @attr.s
-class Document:
+class Document(ElementGraph):
     name = attr.ib()
-    sentences = attr.ib()
+    sentences = attr.ib(metadata=as_tags('structured'))
     pos = attr.ib(default='document')
 
     def __attrs_post_init__(self):
         for i, sentence in enumerate(self.sentences):
             sentence.index_d = i
 
-    def make_vertex(self, g):
-        token = g.addV('document')
-        for key, value in attr.asdict(self, recurse=False).items():
-            if key in ('sentences',):
-                continue
-            token.property(key, value)
-        return token.next()
 
     def to_graph(self, g):
         self.vertex = self.make_vertex(g)
         for sentence in self.sentences:
             vertex_sentence = sentence.to_graph(g)
-            dep = make_dep(g, self.vertex, 'sentence', vertex_sentence)
+            dep = self.make_dep(g, self.vertex, 'sentence', vertex_sentence)
         for sa, sb in zip(self.sentences, self.sentences[1:]):
-            make_dep(g, sa.vertex, 'seq', sb.vertex)
+            self.make_dep(g, sa.vertex, 'seq', sb.vertex)
 
         return self.vertex
 
