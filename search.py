@@ -58,6 +58,8 @@ class ElementGraph:
 @attr.s
 class ElementQuery:
 
+    DEP=None
+
     def apply_child_var_counts(self):
 
         counts = {}
@@ -145,7 +147,7 @@ class ElementQuery:
     def get_subquery_children(self, stem):
         # query
         for child in self.children:
-            stem = child.get_subquery(stem, 'out', 'dep')
+            stem = child.get_subquery(stem, 'out', self.DEP)
             stem = stem.select(self.var)
 
         return stem
@@ -272,6 +274,7 @@ def as_tags(*keys):
 
 @attr.s
 class Token(ElementQuery, ElementGraph):
+    DEP = 'dep'
     TENSES = {
         'VB': 'present', 'VBD': 'past', 'VBG': 'present', 'VBN': 'past', 'VBP': 'present',
         'VBZ': 'present'
@@ -470,6 +473,7 @@ class Identity(Token):
 
 @attr.s
 class Sentence(ElementGraph, ElementQuery):
+    DEP = 'root'
     root = attr.ib(default=None, metadata=as_tags('structured'))
     text = attr.ib(default=None)
     index_d = attr.ib(default=None)
@@ -487,7 +491,7 @@ class Sentence(ElementGraph, ElementQuery):
     def to_graph(self, g):
         self.vertex = self.make_vertex(g)
         root_vertex = self.root.to_graph(g)
-        dep = self.make_dep(g, self.vertex, 'root', root_vertex)
+        dep = self.make_dep(g, self.vertex, self.DEP, root_vertex)
         return self.vertex
 
     @classmethod

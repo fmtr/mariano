@@ -8,3 +8,8 @@ from tests.fixtures import *
 def test_sentence_basic(request, func):
     query = search.Sentence()
     func(query, request)
+
+@param_query
+def test_sentence_root_basic(request, func):
+    query = search.Sentence(root=loves)
+    func(query, request)
