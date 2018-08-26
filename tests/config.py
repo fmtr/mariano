@@ -1,4 +1,3 @@
-
-ACCEPT_ALL=False
+ACCEPT_ALL = False
 ACCEPT_RESULTS = False
 ACCEPT_QUERY = False

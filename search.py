@@ -28,36 +28,25 @@ def get_hash(s):
     return hashlib.md5(s.encode('utf-8')).hexdigest()
 
 
-def make_token(g, **kwargs):
-    token = g.addV('token')
-    for key, value in kwargs.items():
-        if value is not None:
-            token.property(key, value)
-    return token.next()
-
-
-
-
-
 @attr.s
 class ElementGraph:
 
     def get_args(self, filter_out=set()):
 
         def filter(c, k):
-            return not filter_out&c.metadata.get('tags', set())
+            return not filter_out & c.metadata.get('tags', set())
 
         return attr.asdict(self, filter=filter)
 
     def make_vertex(self, g, **kwargs):
         # to graph
         token = g.addV(type(self).__name__)
-        for key, value in self.get_args(filter_out={'structured','query'}).items():
+        for key, value in self.get_args(filter_out={'structured', 'query'}).items():
             if value is not None:
                 token.property(key, value)
         return token.next()
 
-    def make_dep(self,g, parent, dep, child, **kwargs):
+    def make_dep(self, g, parent, dep, child, **kwargs):
         dep = g.V(parent).addE(dep)
         for key, value in kwargs.items():
             if value is not None:
@@ -65,11 +54,9 @@ class ElementGraph:
         dep = dep.to(g.V(child))
         return dep.next()
 
+
 @attr.s
 class ElementQuery:
-
-
-
 
     def get_contents_children(self):
         # query
@@ -93,7 +80,7 @@ class ElementQuery:
 
     def get_vertex_properties(self, stem):
 
-        for k, v in self.get_args(filter_out={'structured','query'}).items():
+        for k, v in self.get_args(filter_out={'structured', 'query'}).items():
             if v:
                 v = self.get_vertex_alt(v)
                 stem = stem.has(k, v)
@@ -101,7 +88,7 @@ class ElementQuery:
         return stem
 
     def apply_rel(self, stem, drct, *rel):
-        #query
+        # query
         if not drct:
             return stem
 
@@ -135,14 +122,14 @@ class ElementQuery:
         return stem
 
     def get_subquery(self, stem, drct, rel):
-        #query
+        # query
         stem = self.apply_rel(stem, drct, rel)
         stem = self.get_vertex_properties(stem).as_(self.var)
         stem = self.get_subquery_children(stem)
         return stem
 
     def get_subquery_children(self, stem):
-        #query
+        # query
         for child in self.children:
             stem = child.get_subquery(stem, 'out', 'dep')
             stem = stem.select(self.var)
@@ -150,25 +137,25 @@ class ElementQuery:
         return stem
 
     def get_query(self, g):
-        #query
+        # query
         stem = self.get_subquery(g.V(), None, None)
         # stem = self.get_var_selects(stem)
 
         return stem
 
     def get_results(self, g):
-        #query
+        # query
         return self.get_query(g).path().toList()
 
     def get_results_vms(self, g):
-        #query
+        # query
         results_test = []
         paths = self.get_results(g)
         if type(paths) is not list:
             paths = [paths]
 
         for path in paths:
-            result = {c.var:None for c in self.subtree}
+            result = {c.var: None for c in self.subtree}
             for labels, object in zip(path.labels, path.objects):
                 for label in labels:
                     if object:
@@ -187,7 +174,7 @@ class ElementQuery:
         return results_test
 
     def get_results_cols(self, g):
-        #query
+        # query
         from collections import OrderedDict
 
         vms = self.get_results_vms(g)
@@ -211,7 +198,7 @@ class ElementQuery:
         return df
 
     def get_results_test(self, g):
-        #query
+        # query
         results = self.get_results(g)
 
         if results and type(results[0]) is Vertex:
@@ -235,30 +222,30 @@ class ElementQuery:
         return results_test
 
     def print(self, g, stream=print):
-        #query
+        # query
         stream(to_python(self.get_query(g)))
 
     @property
     def var_prefix(self):
-        #query
+        # query
         return self.text or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
 
     @property
     def var_suffix(self):
-        #query
+        # query
         return self.var_count
 
     @property
     def var(self):
-        #query
+        # query
         return f'{self.var_prefix}_{str(self.var_suffix).zfill(2)}'
 
     def __neg__(self):
-        #query
+        # query
         return Not(item=self)
 
     def __matmul__(self, other):
-        #query
+        # query
         self.name = other
         return self
 
@@ -276,7 +263,7 @@ class Token(ElementQuery, ElementGraph):
         'VBZ': 'present'
     }
 
-    tag_args={}
+    tag_args = {}
 
     pos = attr.ib(default=None)
     tag = attr.ib(default=None)
@@ -299,16 +286,16 @@ class Token(ElementQuery, ElementGraph):
     negated = attr.ib(default=None)
     laterality = attr.ib(default=None)
 
-    #q+g: structured/regressive. don't write to vertex OR involve in to_dict, etc.
+    # q+g: structured/regressive. don't write to vertex OR involve in to_dict, etc.
     parent = attr.ib(default=None, metadata=as_tags('structured', 'regressive'), cmp=False)
-    #q+g: structured, but NOT regressive. so don't write to vertex.
+    # q+g: structured, but NOT regressive. so don't write to vertex.
     children = attr.ib(factory=list, metadata=as_tags('structured'))
-    
-    #q only. (so will never be involved in to_graph)
-    name = attr.ib(default=None, metadata=as_tags('structured','query'))
-    output = attr.ib(default=lambda vm: vm.get('text'), metadata=as_tags('structured','query'))
-    
-    #g only. don't write to graph.
+
+    # q only. (so will never be involved in to_graph)
+    name = attr.ib(default=None, metadata=as_tags('structured', 'query'))
+    output = attr.ib(default=lambda vm: vm.get('text'), metadata=as_tags('structured', 'query'))
+
+    # g only. don't write to graph.
     vertex = attr.ib(default=None, metadata=as_tags('structured'))
 
     def build_tag_args(self):
@@ -317,8 +304,7 @@ class Token(ElementQuery, ElementGraph):
             for tag in arg.metadata.get('tags', set()):
                 tag_args.setdefault(tag, set())
                 tag_args[tag].add(arg.name)
-        self.tag_args=tag_args
-
+        self.tag_args = tag_args
 
     def __attrs_post_init__(self):
 
@@ -334,7 +320,7 @@ class Token(ElementQuery, ElementGraph):
             for k in attr.fields_dict(type(self)).keys()
         }
 
-        #if self.text and not self.text_with_ws:
+        # if self.text and not self.text_with_ws:
         #    self.text_with_ws = f'{self.text} '
 
         self.children = sorted(self.children, key=lambda c: c.index_word)
@@ -347,7 +333,6 @@ class Token(ElementQuery, ElementGraph):
         ).strip()
 
         self.text_phrase_len = self.text_phrase_len or len(self.text_phrase)
-
 
     def apply_child_var_counts(self):
 
@@ -439,10 +424,10 @@ class Token(ElementQuery, ElementGraph):
             tense=cls.TENSES.get(token.tag_),
             negated=any(c.dep_ == 'neg' for c in token.children),
             text_lower=token.orth_.lower(),
-            text_len = token.orth_,
-            start = token.idx,
-            end = token.idx + len(token.orth_),
-            index_from = token.i - 1,
+            text_len=token.orth_,
+            start=token.idx,
+            end=token.idx + len(token.orth_),
+            index_from=token.i - 1,
 
         )
 
@@ -515,7 +500,6 @@ class Sentence(ElementGraph):
 
     @classmethod
     def from_spacy(cls, sentence):
-
         return cls(
             root=Token.from_spacy(sentence.root),
             text=sentence.text
@@ -531,7 +515,6 @@ class Document(ElementGraph):
     def __attrs_post_init__(self):
         for i, sentence in enumerate(self.sentences):
             sentence.index_d = i
-
 
     def to_graph(self, g):
         self.vertex = self.make_vertex(g)
