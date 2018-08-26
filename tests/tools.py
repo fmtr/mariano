@@ -35,18 +35,18 @@ def results_to_df(results, obj_query):
     ]
 
     if results:
-        results = pd.DataFrame(results)
-        #s=results.to_string()
+        results_df = pd.DataFrame(results)
+        print(results_df.to_string())
         columns=[c.var for c in obj_query.subtree]
-        results = results[columns]
-        results = results.sort_values(by=list(results.columns))
+        results_df = results_df[columns]
+        results_df = results_df.sort_values(by=list(results_df.columns))
 
-        # df = results.to_csv(encoding='UTF8', index=False)
+        # df = results_df.to_csv(encoding='UTF8', index=False)
         # actual=pd.DataFrame(StringIO(csv_text_actual),index_col=False)
     else:
-        results = None
+        results_df = None
 
-    return results
+    return results_df
 
 
 def compare_query(obj_query, request, msg=None):

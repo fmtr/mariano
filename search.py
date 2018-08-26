@@ -484,8 +484,7 @@ class Sentence(ElementGraph, ElementQuery):
         self.children = []
         if self.root:
             self.children += [self.root]
-        self.subtree = [self] + self.children
-
+        self.subtree = list(self.get_subtree())
         self.apply_child_var_counts()
 
     def to_graph(self, g):
