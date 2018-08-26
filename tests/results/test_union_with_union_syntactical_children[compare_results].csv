@@ -1,3 +1,3 @@
-curry_01,jane_01,thin_01,hot_01,Union(curry_jane_Union(thin_hot))_01,Union(thin_hot)_01
-"curry_(16:80,85)",,,"hot_(15:76,79)","curry_(16:80,85)","hot_(15:76,79)"
-,"Jane_(11:58,62)","thin_(10:53,57)",,"Jane_(11:58,62)","thin_(10:53,57)"
+Union(curry_jane_Union(thin_hot))_01,curry_01,jane_01,Union(thin_hot)_01,thin_01,hot_01
+"Jane_(11:58,62)",,"Jane_(11:58,62)","thin_(10:53,57)","thin_(10:53,57)",
+"curry_(16:80,85)","curry_(16:80,85)",,"hot_(15:76,79)",,"hot_(15:76,79)"

@@ -319,7 +319,7 @@ class Token(ElementQuery, ElementGraph):
     vertex = attr.ib(default=None, metadata=as_tags('structured'))
 
     def child_order_values(self):
-        return type(self).__name__, self.index_word
+        return self.index_word or 0
 
     def __attrs_post_init__(self):
 
@@ -483,12 +483,13 @@ class Identity(Token):
 @attr.s
 class Sentence(ElementGraph, ElementQuery):
     REL = 'root'
+
     root = attr.ib(default=None, metadata=as_tags('structured'))
     text = attr.ib(default=None)
     index_document = attr.ib(default=None)
 
     def child_order_values(self):
-        return type(self).__name__, self.index_document
+        return self.index_document or 0
 
     def __attrs_post_init__(self):
 
@@ -525,7 +526,7 @@ class Document(ElementGraph, ElementQuery):
     sentences = attr.ib(factory=list,metadata=as_tags('structured'))
 
     def child_order_values(self):
-        return type(self).__name__, self.name
+        return self.name or 0
 
     def __attrs_post_init__(self):
         self.children = self.sentences

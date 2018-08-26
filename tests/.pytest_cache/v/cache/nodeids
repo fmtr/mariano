@@ -47,6 +47,8 @@
   "test_documents.py::test_document_sentence_complex[compare_results]",
   "test_documents.py::test_document_sentence_union[compare_query]",
   "test_documents.py::test_document_sentence_union[compare_results]",
+  "test_documents.py::test_document_union[compare_query]",
+  "test_documents.py::test_document_union[compare_results]",
   "test_sentences.py::test_sentence_basic[compare_query]",
   "test_sentences.py::test_sentence_basic[compare_results]",
   "test_sentences.py::test_sentence_root_basic[compare_query]",

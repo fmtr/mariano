@@ -9,22 +9,25 @@ def test_document_basic(request, func):
     query = search.Document()
     func(query, request)
 
+
 @param_query
 def test_document_sentence_basic(request, func):
     query = search.Document(sentences=[search.Sentence(root=loves)])
     func(query, request)
 
+
 @param_query
 def test_document_sentence_complex(request, func):
-    loves=search.Token(lemma='love',children=[search.Token(lemma='jane')])
+    loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
     query = search.Document(sentences=[search.Sentence(root=loves)])
     func(query, request)
+
 
 @param_query
 def test_document_sentence_union(request, func):
     loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
     hates = search.Token(lemma='hat')
-    query=search.Document(
+    query = search.Document(
         sentences=[
             search.Union(
                 contents=[
@@ -37,3 +40,13 @@ def test_document_sentence_union(request, func):
     )
     func(query, request)
 
+@param_query
+def test_document_union(request, func):
+    loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
+    hates = search.Token(lemma='hat')
+    docs = [
+        search.Document(sentences=[token])
+        for token in (loves, hates)
+    ]
+    query = search.Union(contents=docs)
+    func(query, request)
