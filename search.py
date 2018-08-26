@@ -57,8 +57,7 @@ class ElementGraph:
 
 @attr.s
 class ElementQuery:
-
-    REL=None
+    REL = None
 
     def apply_child_var_counts(self):
 
@@ -166,6 +165,24 @@ class ElementQuery:
         # query
         return self.get_query(g).path().toList()
 
+    def get_results_vertices(self,g):
+
+        paths = self.get_results(g)
+        if type(paths) is not list:
+            paths = [paths]
+
+        results=[]
+        for path in paths:
+            result = {c.var: None for c in self.subtree}
+            for labels, object in zip(path.labels, path.objects):
+                for label in labels:
+                    if object:
+                        result[label] = object
+            results.append(result)
+
+        return results
+
+
     def get_results_vms(self, g):
         # query
         results_test = []
@@ -181,6 +198,7 @@ class ElementQuery:
                         result[label] = object
 
             result_test = {}
+
             for k, v in result.items():
                 if not v:
                     vm = {}
@@ -192,22 +210,29 @@ class ElementQuery:
 
         return results_test
 
+    def get_results_objects(self,g):
+
+        return [
+            {k: Token.from_vertex(v,g) for k,v in result.items()}
+            for result in self.get_results_vertices(g)
+        ]
+
     def get_results_cols(self, g):
         # query
         from collections import OrderedDict
 
-        vms = self.get_results_vms(g)
+        results = self.get_results_objects(g)
         cols = [child for child in self.subtree if child.name]
         cols_name = list(OrderedDict.fromkeys([child.name for child in cols]))
         cols_map = {child.var: child for child in cols}
         rows = [
             {
-                cols_map[var].name: cols_map[var].output(vm)
-                for var, vm in row.items()
+                cols_map[var].name: cols_map[var].output(row[var])
+                for var, obj in row.items()
                 if var in cols_map
-                if cols_map[var].output(vm)
+                if cols_map[var].output(row[var])
             }
-            for row in vms
+            for row in results
         ]
         if not rows:
             return pd.DataFrame(columns=cols_name)
@@ -313,10 +338,13 @@ class Token(ElementQuery, ElementGraph):
 
     # q only. (so will never be involved in to_graph)
     name = attr.ib(default=None, metadata=as_tags('structured', 'query'))
-    output = attr.ib(default=lambda vm: vm.get('text'), metadata=as_tags('structured', 'query'))
+    output = attr.ib(default=lambda t: t.text, metadata=as_tags('structured', 'query'))
 
     # g only. don't write to graph.
     vertex = attr.ib(default=None, metadata=as_tags('structured'))
+
+    #def output(self, token):
+    #   return f'{token.text} from Token object'
 
     def child_order_values(self):
         return self.index_word or 0
@@ -419,7 +447,7 @@ class Token(ElementQuery, ElementGraph):
             tense=cls.TENSES.get(token.tag_),
             negated=any(c.dep_ == 'neg' for c in token.children),
             text_lower=token.orth_.lower(),
-            text_len=token.orth_,
+            text_len=len(token.orth_),
             start=token.idx,
             end=token.idx + len(token.orth_),
             index_from=token.i - 1,
@@ -509,7 +537,6 @@ class Sentence(ElementGraph, ElementQuery):
 
         return getattr(stem, drct_op)()
 
-
     @classmethod
     def from_spacy(cls, sentence):
         return cls(
@@ -523,7 +550,7 @@ class Document(ElementGraph, ElementQuery):
     REL = 'sentence'
 
     name = attr.ib(default=None)
-    sentences = attr.ib(factory=list,metadata=as_tags('structured'))
+    sentences = attr.ib(factory=list, metadata=as_tags('structured'))
 
     def child_order_values(self):
         return self.name or 0
