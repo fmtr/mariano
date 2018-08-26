@@ -267,6 +267,8 @@ class Token(ElementQuery, ElementGraph):
         'VBZ': 'present'
     }
 
+    tag_args={}
+
     pos = attr.ib(default=None)
     tag = attr.ib(default=None)
     lemma = attr.ib(default=None)
@@ -296,7 +298,24 @@ class Token(ElementQuery, ElementGraph):
 
     vertex = attr.ib(default=None, metadata=as_tags('impure'))
 
+    def build_tag_args(self):
+        tag_args = {}
+        for name, arg in attr.fields_dict(type(self)).items():
+            for tag in arg.metadata.get('tags', set()):
+                tag_args.setdefault(tag, set())
+                tag_args[tag].add(arg.name)
+        self.tag_args=tag_args
+
+    def get_args(self, filter_out=set()):
+
+        def filter(c, k):
+            return not filter_out&c.metadata.get('tags', set())
+
+        return attr.asdict(self, filter=filter)
+
     def __attrs_post_init__(self):
+
+        self.build_tag_args()
 
         self.attrib_metadata = {
             k: attr.fields_dict(type(self))[k].metadata
@@ -427,10 +446,7 @@ class Token(ElementQuery, ElementGraph):
 
     def to_dict(self):
 
-        def filter(c, k):
-            return 'recursive' not in c.metadata.get('tags', set())
-
-        return attr.asdict(self, filter=filter)
+        return self.get_args(filter_out={'recursive'})
 
     @classmethod
     def from_dict(cls, d):
