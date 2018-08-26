@@ -321,10 +321,7 @@ class Token(ElementQuery, ElementGraph):
         ).strip()
 
         self.text_phrase_len = self.text_phrase_len or len(self.text_phrase)
-        self.text_len = self.text_len or len(self.text or '')
-        self.start = self.start or self.index_char
-        self.end = self.end or self.index_char + len(self.text or '')
-        self.index_from = self.index_from or self.index_word - 1
+
 
     def apply_child_var_counts(self):
 
@@ -407,8 +404,6 @@ class Token(ElementQuery, ElementGraph):
         rights = [cls.from_spacy(c, laterality='right') for c in token.rights]
         children = lefts + rights
 
-        
-
         return cls(
             pos=token.pos_,
             tag=token.tag_,
@@ -422,7 +417,12 @@ class Token(ElementQuery, ElementGraph):
             children=children,
             tense=cls.TENSES.get(token.tag_),
             negated=any(c.dep_ == 'neg' for c in token.children),
-            text_lower=token.orth_.lower()
+            text_lower=token.orth_.lower(),
+            text_len = token.orth_,
+            start = token.idx,
+            end = token.idx + len(token.orth_),
+            index_from = token.i - 1,
+
         )
 
     def to_dict(self):
