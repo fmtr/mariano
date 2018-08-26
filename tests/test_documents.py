@@ -1,0 +1,39 @@
+import search
+
+from tests.tools import param_query
+from tests.fixtures import *
+
+
+@param_query
+def test_document_basic(request, func):
+    query = search.Document()
+    func(query, request)
+
+@param_query
+def test_document_sentence_basic(request, func):
+    query = search.Document(sentences=[search.Sentence(root=loves)])
+    func(query, request)
+
+@param_query
+def test_document_sentence_complex(request, func):
+    loves=search.Token(lemma='love',children=[search.Token(lemma='jane')])
+    query = search.Document(sentences=[search.Sentence(root=loves)])
+    func(query, request)
+
+@param_query
+def test_document_sentence_union(request, func):
+    loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
+    hates = search.Token(lemma='hat')
+    query=search.Document(
+        sentences=[
+            search.Union(
+                contents=[
+                    search.Sentence(root=loves),
+                    search.Sentence(root=hates),
+                ]
+            )
+        ]
+
+    )
+    func(query, request)
+

@@ -1,0 +1,6 @@
+*Document*_01,*Sentence*_01,love_01
+"None_(None:None,None)","Mike loved Amanda._(None:None,None)","loved_(1:5,10)"
+"None_(None:None,None)","Peter loves football._(None:None,None)","loves_(5:25,30)"
+"None_(None:None,None)","Peter loves hot curry._(None:None,None)","loves_(14:70,75)"
+"None_(None:None,None)","Peter loves rugby, cakes, woodpeckers and nice beer._(None:None,None)","loves_(28:139,144)"
+"None_(None:None,None)","Peter loves thin Jane._(None:None,None)","loves_(9:47,52)"

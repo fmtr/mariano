@@ -123,6 +123,9 @@ class ElementQuery:
         if rel:
             stem = stem.hasLabel(self.get_vertex_alt(rel))
 
+        return self.apply_rel_seq_dep(stem, rel, drct_op)
+
+    def apply_rel_seq_dep(self, stem, rel, drct_op):
         if 'seq' in rel:
             if self.dep:
                 stem = getattr(stem, drct_op)().has('dep', self.get_vertex_alt(self.dep))
@@ -315,6 +318,9 @@ class Token(ElementQuery, ElementGraph):
     # g only. don't write to graph.
     vertex = attr.ib(default=None, metadata=as_tags('structured'))
 
+    def child_order_values(self):
+        return type(self).__name__, self.index_word
+
     def __attrs_post_init__(self):
 
         self.children = sorted(self.children, key=lambda c: c.index_word)
@@ -478,6 +484,9 @@ class Sentence(ElementGraph, ElementQuery):
     text = attr.ib(default=None)
     index_document = attr.ib(default=None)
 
+    def child_order_values(self):
+        return type(self).__name__, self.index_document
+
     def __attrs_post_init__(self):
 
         self.children = []
@@ -492,6 +501,11 @@ class Sentence(ElementGraph, ElementQuery):
         dep = self.make_dep(g, self.vertex, self.DEP, root_vertex)
         return self.vertex
 
+    def apply_rel_seq_dep(self, stem, rel, drct_op):
+
+        return getattr(stem, drct_op)()
+
+
     @classmethod
     def from_spacy(cls, sentence):
         return cls(
@@ -502,20 +516,27 @@ class Sentence(ElementGraph, ElementQuery):
 
 @attr.s
 class Document(ElementGraph, ElementQuery):
+    DEP = 'sentence'
 
     name = attr.ib(default=None)
     sentences = attr.ib(factory=list,metadata=as_tags('structured'))
-    pos = attr.ib(default='document')
+
+    def child_order_values(self):
+        return type(self).__name__, self.name
 
     def __attrs_post_init__(self):
-        for i, sentence in enumerate(self.sentences):
+        self.children = self.sentences
+        self.subtree = list(self.get_subtree())
+        self.apply_child_var_counts()
+
+        for i, sentence in enumerate(self.children):
             sentence.index_document = i
 
     def to_graph(self, g):
         self.vertex = self.make_vertex(g)
         for sentence in self.sentences:
             vertex_sentence = sentence.to_graph(g)
-            dep = self.make_dep(g, self.vertex, 'sentence', vertex_sentence)
+            dep = self.make_dep(g, self.vertex, self.DEP, vertex_sentence)
         for sa, sb in zip(self.sentences, self.sentences[1:]):
             self.make_dep(g, sa.vertex, 'seq', sb.vertex)
 
@@ -545,6 +566,13 @@ class Container(Token):
 
     _operator = 'union'
     take = None
+
+    def __attrs_post_init__(self):
+
+        self.children = sorted(self.children, key=lambda c: c.child_order_values())
+        self.subtree = sorted(self.get_subtree(), key=lambda c: c.child_order_values())
+
+        self.apply_child_var_counts()
 
     def get_contents_children(self):
         return self.contents + self.children

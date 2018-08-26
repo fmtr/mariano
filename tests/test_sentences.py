@@ -19,3 +19,10 @@ def test_sentence_root_complex(request, func):
     loves=search.Token(lemma='love',children=[search.Token(lemma='jane')])
     query = search.Sentence(root=loves)
     func(query, request)
+
+@param_query
+def test_sentence_root_union(request, func):
+    loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
+    hates = search.Token(lemma='hat')
+    query = search.Sentence(root=search.Union(contents=[loves,hates]))
+    func(query, request)

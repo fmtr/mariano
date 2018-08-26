@@ -36,7 +36,7 @@ def results_to_df(results, obj_query):
 
     if results:
         results_df = pd.DataFrame(results)
-        print(results_df.to_string())
+        #print(results_df.to_string())
         columns=[c.var for c in obj_query.subtree]
         results_df = results_df[columns]
         results_df = results_df.sort_values(by=list(results_df.columns))
