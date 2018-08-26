@@ -165,13 +165,13 @@ class ElementQuery:
         # query
         return self.get_query(g).path().toList()
 
-    def get_results_vertices(self,g):
+    def get_results_vertices(self, g):
 
         paths = self.get_results(g)
         if type(paths) is not list:
             paths = [paths]
 
-        results=[]
+        results = []
         for path in paths:
             result = {c.var: None for c in self.subtree}
             for labels, object in zip(path.labels, path.objects):
@@ -181,7 +181,6 @@ class ElementQuery:
             results.append(result)
 
         return results
-
 
     def get_results_vms(self, g):
         # query
@@ -210,10 +209,13 @@ class ElementQuery:
 
         return results_test
 
-    def get_results_objects(self,g):
+    def get_results_objects(self, g):
 
         return [
-            {k: Token.from_vertex(v,g) for k,v in result.items()}
+            {
+                k: CLASS_NAMES[v.label].from_vertex(v, g)
+                for k, v in result.items()
+            }
             for result in self.get_results_vertices(g)
         ]
 
@@ -343,7 +345,7 @@ class Token(ElementQuery, ElementGraph):
     # g only. don't write to graph.
     vertex = attr.ib(default=None, metadata=as_tags('structured'))
 
-    #def output(self, token):
+    # def output(self, token):
     #   return f'{token.text} from Token object'
 
     def child_order_values(self):
@@ -516,6 +518,9 @@ class Sentence(ElementGraph, ElementQuery):
     text = attr.ib(default=None)
     index_document = attr.ib(default=None)
 
+    name = attr.ib(default=None, metadata=as_tags('structured', 'query'))
+    output = attr.ib(default=lambda t: t.text, metadata=as_tags('structured', 'query'))
+
     def child_order_values(self):
         return self.index_document or 0
 
@@ -543,6 +548,20 @@ class Sentence(ElementGraph, ElementQuery):
             root=Token.from_spacy(sentence.root),
             text=sentence.text
         )
+
+    @classmethod
+    def from_vertex(cls, v, g, recurse=True):
+
+        value_map = g.V(v).valueMap().next()
+        value_map = {k: v[0] for k, v in value_map.items()}
+        #value_map['vertex'] = v
+
+        if recurse:
+            root_vertex = g.V(v).out('root').next()
+            root =CLASS_NAMES[root_vertex.label].from_vertex(root_vertex,g)
+            value_map['root'] = root
+
+        return cls(**value_map)
 
 
 @attr.s
@@ -744,3 +763,10 @@ class Phrase(ContainerMultiple):
         stem = self.get_subquery_lat(stem, rights, 'out', head)
 
         return stem.as_(self.var)
+
+
+CLASS_NAMES = {
+    'Token': Token,
+    'Sentence': Sentence,
+    'Document': Document
+}

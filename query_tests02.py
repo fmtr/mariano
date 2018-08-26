@@ -10,10 +10,15 @@ docs = (
 
 g = setup_graph(*docs)
 
-query=word(
+verb=word(
     children=[lemma('wine') @ 'wine']
 ) @ 'wine_parent'
 
-query.output=lambda t: (len(t.subtree),len(t.children),type(t))#f'{t.pos}_{t.text}'
+verb.output=lambda t: (len(t.subtree),len(t.children),type(t))#f'{t.pos}_{t.text}'
+
+query=search.Sentence(root=verb) @ 'sent'
+
+query.output=lambda t: (type(t), t.text)
+
 results=query.get_results_cols(g)
 print(results.to_string())
