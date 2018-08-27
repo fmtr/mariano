@@ -6,6 +6,8 @@ from copy import deepcopy
 import hashlib
 from tools import to_python, flatten_instructions
 import pandas as pd
+from graph import nlp
+from collections import OrderedDict
 
 
 def copy_traversal(t):
@@ -213,35 +215,69 @@ class ElementQuery:
 
         return [
             {
-                k: CLASS_NAMES[v.label].from_vertex(v, g)
+                k:
+                    CLASS_NAMES[v.label].from_vertex(v, g)
                 for k, v in result.items()
+                if v
             }
             for result in self.get_results_vertices(g)
         ]
 
     def get_results_cols(self, g):
-        # query
-        from collections import OrderedDict
+
+        col_names = list(OrderedDict.fromkeys([child.name for child in self.subtree if child.name]))
+        objs_query = {child.var: child for child in self.subtree}
+
+        vectors_query = {
+            child.var: child.get_vector()
+            for child in self.subtree
+        }
 
         results = self.get_results_objects(g)
-        cols = [child for child in self.subtree if child.name]
-        cols_name = list(OrderedDict.fromkeys([child.name for child in cols]))
-        cols_map = {child.var: child for child in cols}
-        rows = [
-            {
-                cols_map[var].name: cols_map[var].output(row[var])
-                for var, obj in row.items()
-                if var in cols_map
-                if cols_map[var].output(row[var])
-            }
-            for row in results
-        ]
-        if not rows:
-            return pd.DataFrame(columns=cols_name)
 
-        df = pd.DataFrame(rows, columns=cols_name)
-        df = df[cols_name]
+        rows = []
+        sims = []
+
+        for result in results:
+
+            row = {name: pd.np.nan for name in col_names if name}
+            for var, obj_result in result.items():
+                obj_query = objs_query[var]
+                if obj_query.name:
+                    output = obj_query.output(obj_result)
+                    row[obj_query.name] = output
+            rows.append(row)
+
+            vectors_result = {
+                k: o.get_mismatch_vector(g, skip=result.values())
+                for k, o in result.items()
+            }
+            sim = self.get_vectors_sim(vectors_query, vectors_result)
+            sims.append(sim)
+
+        if not rows:
+            return pd.DataFrame(columns=col_names + ['sim'])
+
+        df = pd.DataFrame(rows, columns=col_names)
+        df['sim'] = sims
+        df = df.sort_values(by='sim', ascending=False)
+
         return df
+
+    def get_vectors_sim(self, query, result):
+
+        both_keys = [
+            k for k in query.keys() & result.keys()
+            if query[k] is not None and result[k] is not None
+        ]
+
+        vecs_query = pd.np.asarray([query[k] for k in both_keys]).flatten()
+        vecs_result = pd.np.asarray([result[k] for k in both_keys]).flatten()
+
+        dot_prod = pd.np.dot(vecs_query, vecs_result)
+        norm = pd.np.linalg.norm(vecs_query) * pd.np.linalg.norm(vecs_result)
+        sim = dot_prod / norm
+        return sim
 
     def get_results_test(self, g):
         # query
@@ -312,11 +348,11 @@ class Token(ElementQuery, ElementGraph):
 
     tag_args = {}
 
+    lemma = attr.ib(default=None)
+    text = attr.ib(default=None)
     pos = attr.ib(default=None)
     tag = attr.ib(default=None)
-    lemma = attr.ib(default=None)
 
-    text = attr.ib(default=None)
     text_with_ws = attr.ib(default=None)
     dep = attr.ib(default=None)
     index_char = attr.ib(default=0)
@@ -479,6 +515,26 @@ class Token(ElementQuery, ElementGraph):
 
         return cls(**value_map)
 
+    def get_mismatch_vector(self, g, skip={}):
+
+        VECTOR_POSS = {'NOUN', 'PROPN', 'VERB', 'ADJ'}
+        # skip={self.vertex}
+        skip = [oc.vertex.id for oc in skip] or self.vertex.id
+        # props=g.V(self.vertex.id).propertyMap().next()
+        downstream = g.V(self.vertex.id).repeat(x.out('dep').hasId(P.without(skip))).emit()
+        downstream = downstream.has('pos', P.within(VECTOR_POSS)).properties('text').toList()
+        texts = [self.text] + [vp.value for vp in downstream]
+        vectors = pd.np.asarray([nlp.vocab[text].vector for text in texts])
+        return self.average_vector(vectors)
+
+    def average_vector(self, vectors):
+
+        return vectors.mean(axis=0)
+
+    def get_vector(self):
+        if self.text or self.lemma:
+            return nlp.vocab[self.text or self.lemma].vector
+
 
 @attr.s
 class SynonymSet(ElementQuery):
@@ -518,6 +574,7 @@ class Sentence(ElementGraph, ElementQuery):
     text = attr.ib(default=None)
     index_document = attr.ib(default=None)
 
+    vertex = attr.ib(default=None, metadata=as_tags('structured'))
     name = attr.ib(default=None, metadata=as_tags('structured', 'query'))
     output = attr.ib(default=lambda t: t.text, metadata=as_tags('structured', 'query'))
 
@@ -554,14 +611,20 @@ class Sentence(ElementGraph, ElementQuery):
 
         value_map = g.V(v).valueMap().next()
         value_map = {k: v[0] for k, v in value_map.items()}
-        #value_map['vertex'] = v
+        value_map['vertex'] = v
 
         if recurse:
             root_vertex = g.V(v).out('root').next()
-            root =CLASS_NAMES[root_vertex.label].from_vertex(root_vertex,g)
+            root = CLASS_NAMES[root_vertex.label].from_vertex(root_vertex, g)
             value_map['root'] = root
 
         return cls(**value_map)
+
+    def get_mismatch_vector(self, g, skip={}):
+        return
+
+    def get_vector(self):
+        return
 
 
 @attr.s
