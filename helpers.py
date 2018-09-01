@@ -9,13 +9,14 @@ def process_contents(contents):
     return [process_content(c) for c in contents]
 
 
-def token(text_field, text=None, children=None, negated=False, dep=None, tag=None, pos=None):
+def token(text_field, text=None, children=None, negated=False, dep=None, tag=None, pos=None, tense=None):
     args = {
         text_field: text,
         'negated': negated,
         'dep': dep,
         'tag': tag,
         'pos': pos,
+        'tense': tense,
         'children': process_contents(children or [])
     }
     return search.Token(**args)
@@ -36,8 +37,8 @@ def word_cs(text=None, children=None, negated=False, dep=None, tag=None, pos=Non
     return token('text',  text=text, children=children, negated=negated, dep=dep, tag=tag, pos=pos)
 
 
-def lemma(text=None, children=None, negated=False, dep=None, tag=None, pos=None):
-    return token('lemma',  text=text, children=children, negated=negated, dep=dep, tag=tag, pos=pos)
+def lemma(text=None, children=None, negated=False, dep=None, tag=None, pos=None, tense=None):
+    return token('lemma',  text=text, children=children, negated=negated, dep=dep, tag=tag, pos=pos, tense=tense)
 
 
 def union(*contents, children=None):

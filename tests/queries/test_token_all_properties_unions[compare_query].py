@@ -7,17 +7,17 @@ g = setup_graph()
 g.V().hasLabel(
     'Token'
 ).has(
-    'pos',
-    P.within('PROPN', 'NOUN')
-).has(
-    'tag',
-    P.within('NNP', 'NNP')
-).has(
     'lemma',
     P.within('jane', 'peter')
 ).has(
     'text',
     P.within('Jane', 'Peter')
+).has(
+    'pos',
+    P.within('PROPN', 'NOUN')
+).has(
+    'tag',
+    P.within('NNP', 'NNP')
 ).has(
     'dep',
     P.within('dobj', 'nsubj')

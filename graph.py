@@ -1,6 +1,7 @@
 import spacy
 from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
 from gremlin_python.structure.graph import Graph
+from tqdm import tqdm
 
 import search
 
@@ -33,17 +34,25 @@ def setup_graph(*docs):
 
     graph = Graph()
     traversal = graph.traversal()
-    g = traversal.withRemote(DriverRemoteConnection('ws://localhost:8182/gremlin', 'g'))
+    connection = DriverRemoteConnection('ws://localhost:8182/gremlin', 'g')
+    g = traversal.withRemote(connection)
     g.V().drop().toList()
+
+
 
     if not docs:
         docs = [document]
 
-    for doc in docs:
+    for doc in tqdm(docs,unit='document',desc='Indexing'):
         doc = doc.strip().splitlines()
         doc = ' '.join(doc)
         doc = nlp(doc)
         search.Document.from_spacy(doc).to_graph(g)
+        #graph.createIndex('name',Vertex.class)
+
+    for prop in 'tense', 'dep', 'lemma', 'pos':
+        connection.submit(f"graph.createIndex('{prop}',Vertex.class)")
+    #connection.submit(r'graph.getIndexedKeys(Vertex.class)')
 
     if default_graph:
         g_test = g

@@ -7,7 +7,8 @@ import hashlib
 from tools import to_python, flatten_instructions
 import pandas as pd
 from graph import nlp
-from collections import OrderedDict
+from collections import OrderedDict, Counter
+from tqdm import tqdm
 
 
 def copy_traversal(t):
@@ -127,6 +128,7 @@ class ElementQuery:
         return self.apply_rel_seq_dep(stem, rel, drct_op)
 
     def apply_rel_seq_dep(self, stem, rel, drct_op):
+
         if 'seq' in rel:
             if self.dep:
                 stem = getattr(stem, drct_op)().has('dep', self.get_vertex_alt(self.dep))
@@ -165,11 +167,11 @@ class ElementQuery:
 
     def get_results(self, g):
         # query
-        return self.get_query(g).path().toList()
+        return tqdm(self.get_query(g).path().toList(), unit='result', desc='Querying')
 
     def get_results_vertices(self, g):
 
-        paths = self.get_results(g)
+        paths = list(self.get_results(g))
         if type(paths) is not list:
             paths = [paths]
 
@@ -187,7 +189,7 @@ class ElementQuery:
     def get_results_vms(self, g):
         # query
         results_test = []
-        paths = self.get_results(g)
+        paths = list(self.get_results(g))
         if type(paths) is not list:
             paths = [paths]
 
@@ -233,17 +235,17 @@ class ElementQuery:
             for child in self.subtree
         }
 
-        results = self.get_results_objects(g)
+        # results = self.get_results_objects(g)
 
         rows = []
         sims = []
 
-        for result in results:
+        for result in tqdm(self.get_results_objects(g), desc='Processing Results', unit='row'):
 
             row = {name: pd.np.nan for name in col_names if name}
             for var, obj_result in result.items():
-                obj_query = objs_query[var]
-                if obj_query.name:
+                obj_query = objs_query.get(var)
+                if obj_query and obj_query.name:
                     output = obj_query.output(obj_result)
                     row[obj_query.name] = output
             rows.append(row)
@@ -258,7 +260,7 @@ class ElementQuery:
         if not rows:
             return pd.DataFrame(columns=col_names + ['sim'])
 
-        df = pd.DataFrame(rows, columns=col_names)
+        df = pd.DataFrame(rows)
         df['sim'] = sims
         df = df.sort_values(by='sim', ascending=False)
 
@@ -502,7 +504,7 @@ class Token(ElementQuery, ElementGraph):
         return cls(**d)
 
     @classmethod
-    def from_vertex(cls, v, g, recurse=True):
+    def from_vertex(cls, v, g, recurse=False):
 
         value_map = g.V(v).valueMap().next()
         value_map = {k: v[0] for k, v in value_map.items()}
@@ -519,7 +521,7 @@ class Token(ElementQuery, ElementGraph):
 
         VECTOR_POSS = {'NOUN', 'PROPN', 'VERB', 'ADJ'}
         # skip={self.vertex}
-        skip = [oc.vertex.id for oc in skip] or self.vertex.id
+        skip = [oc.vertex.id for oc in skip] or [self.vertex.id]
         # props=g.V(self.vertex.id).propertyMap().next()
         downstream = g.V(self.vertex.id).repeat(x.out('dep').hasId(P.without(skip))).emit()
         downstream = downstream.has('pos', P.within(VECTOR_POSS)).properties('text').toList()
@@ -534,6 +536,27 @@ class Token(ElementQuery, ElementGraph):
     def get_vector(self):
         if self.text or self.lemma:
             return nlp.vocab[self.text or self.lemma].vector
+
+    def to_graphson(self, writer=print, counter=None):
+
+        if not counter:
+            counter = Counter()
+
+        graphson = self.get_args(filter_out={'regressive', 'structured'})
+        vid=counter.update('_id')
+        graphson['_id'] = counter['_id']
+
+        graphson['_outE'] = [
+            {
+                'label': 'dep', 'type': child.dep,
+                '_outV': child.to_graphson(writer=writer, counter=counter)
+            }
+            for child in self.children
+        ]
+
+        writer(graphson)
+
+        return graphson['_id']
 
 
 @attr.s

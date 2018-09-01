@@ -7,11 +7,11 @@ g = setup_graph()
 g.V().hasLabel(
     'Token'
 ).has(
-    'tag',
-    'VBZ'
-).has(
     'lemma',
     'love'
+).has(
+    'tag',
+    'VBZ'
 ).as_(
     'love_01'
 )

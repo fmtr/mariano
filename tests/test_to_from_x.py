@@ -26,7 +26,7 @@ def remove_from_graph(token):
 def test_to_from_dict_vertex(sentence):
     token = to_graph(sentence)
     token_from_dict = search.Token.from_dict(token.to_dict())
-    token_from_vertex = search.Token.from_vertex(token.vertex, g)
+    token_from_vertex = search.Token.from_vertex(token.vertex, g, recurse=True)
     remove_from_graph(token)
 
     assert token == token_from_dict
