@@ -2,3 +2,4 @@ gremlinpython
 lxml
 spacy
 pandas
+pytest

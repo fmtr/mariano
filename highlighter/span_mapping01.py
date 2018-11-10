@@ -1,6 +1,8 @@
 from lxml import etree
 from lxml.html import document_fromstring, tostring, Element
 
+#<div class="t m1 xc8 h9 y3f ff5 fs8 fc0 sc0 ls6 ws0">x <span class="_ _5"> </span><span class="fs13">1 <span class="_ _8"> </span>3 </span></div>
+
 #i'm the outer element tail
 xml_str="""<d>i'm the <s>o<b>uter</b></s> element <i>tail</i></d>farts"""
 
@@ -74,35 +76,51 @@ def add_hl(element, start, end):
     if start_element is end_element:
         return add_hl_whole(element)
 
-    hl_children=[]
-    for child in element.iter():
-        if child is element:
-            continue
-        hl_children.append(child)
-        if child is end_element:
-            break
+    if start_element is element:
 
-    for child in hl_children[::-1]:
-        add_hl_whole(child)
+        hl_children=[]
+        for child in element.iter():
+            if child is element:
+                continue
+            hl_children.append(child)
+            if child is end_element:
+                break
 
-    hle=Element(
-        'hl',
-        start=element.attrib['start'],
-        end=str(int(element.attrib['start'])+len((element.text or '')))
-    )
-    hle.text=element.text
+        for child in hl_children[::-1]:
+            add_hl_whole(child)
 
-    element.insert(0,hle)
-    element.text=None
+        hle=Element(
+            'hl',
+            start=element.attrib['start'],
+            end=str(int(element.attrib['start'])+len((element.text or '')))
+        )
+        hle.text=element.text
 
+        element.insert(0,hle)
+        element.text=None
 
+    if end_element is element:
 
+        hl_children = []
+        for child in element.iter():
+            if child is element:
+                continue
+            hl_children.append(child)
+            if child is end_element:
+                break
 
+        for child in hl_children[::-1]:
+            add_hl_whole(child)
 
+        hle = Element(
+            'hl',
+            start=element.attrib['start'],
+            end=str(int(element.attrib['start']) + len((element.text or '')))
+        )
+        hle.text = element.text
 
-
-
-
+        element.insert(0, hle)
+        element.text = None
 
 
 smallest=find_span(root,start,end)
