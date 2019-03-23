@@ -137,7 +137,7 @@ class ElementQuery:
 
         if 'seq' in rel:
             if self.dep:
-                stem = getattr(stem, drct_op)().has('dep', self.get_vertex_alt(self.dep))
+                stem = getattr(stem, drct_op)().has('dep_', self.get_vertex_alt(self.dep))
             else:
                 stem = getattr(stem, drct_op)()
         else:
@@ -517,7 +517,7 @@ class Token(ElementQuery, ElementGraph):
         value_map['vertex'] = v
 
         if recurse:
-            child_nodes = g.V(v).out('dep').toList()
+            child_nodes = g.V(v).out('dep_').toList()
             children = [cls.from_vertex(cv, g) for cv in child_nodes]
             value_map['children'] = children
 
@@ -529,7 +529,7 @@ class Token(ElementQuery, ElementGraph):
         # skip={self.vertex}
         skip = [oc.vertex.id for oc in skip] or [self.vertex.id]
         # props=g.V(self.vertex.id).propertyMap().next()
-        downstream = g.V(self.vertex.id).repeat(x.out('dep').hasId(P.without(skip))).emit()
+        downstream = g.V(self.vertex.id).repeat(x.out('dep_').hasId(P.without(skip))).emit()
         downstream = downstream.has('pos', P.within(VECTOR_POSS)).properties('text').toList()
         texts = [self.text] + [vp.value for vp in downstream]
         vectors = pd.np.asarray([nlp.vocab[text].vector for text in texts])
@@ -554,7 +554,7 @@ class Token(ElementQuery, ElementGraph):
 
         graphson['_outE'] = [
             {
-                'label': 'dep', 'type': child.dep,
+                'label': 'dep_', 'type': child.dep,
                 '_outV': child.to_graphson(writer=writer, counter=counter)
             }
             for child in self.children
