@@ -6,7 +6,7 @@ from copy import deepcopy
 import hashlib
 from tools import to_python, flatten_instructions
 import pandas as pd
-from graph import nlp
+#from graph import nlp
 from collections import OrderedDict, Counter
 from tqdm import tqdm
 
@@ -44,6 +44,10 @@ class ElementGraph:
     def make_vertex(self, g, **kwargs):
         # to graph
         token = g.addV(type(self).__name__)
+        # token.next()
+        # g.V(token).addE('test').toList()
+        # g.V().addE('test').toList()
+        # g.E('test').toList()
         for key, value in self.get_args(filter_out={'structured', 'query'}).items():
             if value is not None:
                 token.property(key, value)
@@ -51,6 +55,8 @@ class ElementGraph:
 
     def make_dep(self, g, parent, dep, child, **kwargs):
         dep = g.V(parent).addE(dep)
+        # dep=
+        #dep.next()
         for key, value in kwargs.items():
             if value is not None:
                 dep.property(key, value)
@@ -342,7 +348,7 @@ def as_tags(*keys):
 
 @attr.s
 class Token(ElementQuery, ElementGraph):
-    REL = 'dep'
+    REL = 'dep_'
     TENSES = {
         'VB': 'present', 'VBD': 'past', 'VBG': 'present', 'VBN': 'past', 'VBP': 'present',
         'VBZ': 'present'
@@ -419,7 +425,7 @@ class Token(ElementQuery, ElementGraph):
             dep = self.make_dep(
                 g,
                 self.vertex,
-                'dep',
+                self.REL,
                 vertex_child,
                 lat=child.laterality,
                 type=child.dep
