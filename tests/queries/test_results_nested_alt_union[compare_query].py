@@ -12,7 +12,7 @@ g.V().hasLabel(
     'Alternative(jane_Union(curry_football_peter))_01'
 ).optional(
     x.outE().hasLabel(
-        'dep'
+        'dep_'
     ).has(
         'type',
         'dobj'
@@ -34,7 +34,7 @@ g.V().hasLabel(
 ).optional(
     x.union(
         x.outE().hasLabel(
-            'dep'
+            'dep_'
         ).has(
             'type',
             'dobj'
@@ -49,7 +49,7 @@ g.V().hasLabel(
         ).as_(
             'curry_01'
         ).outE().hasLabel(
-            'dep'
+            'dep_'
         ).has(
             'type',
             'amod'
@@ -67,7 +67,7 @@ g.V().hasLabel(
             'curry_01'
         ),
         x.outE().hasLabel(
-            'dep'
+            'dep_'
         ).has(
             'type',
             'dobj'
@@ -83,7 +83,7 @@ g.V().hasLabel(
             'football_01'
         ),
         x.outE().hasLabel(
-            'dep'
+            'dep_'
         ).has(
             'type',
             'nsubj'

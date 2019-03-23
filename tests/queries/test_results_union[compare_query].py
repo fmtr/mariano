@@ -10,7 +10,7 @@ g.V().hasLabel(
     '*Token*_01'
 ).union(
     x.outE().hasLabel(
-        'dep'
+        'dep_'
     ).has(
         'type',
         'nsubj'
@@ -26,7 +26,7 @@ g.V().hasLabel(
         'peter_01'
     ),
     x.outE().hasLabel(
-        'dep'
+        'dep_'
     ).has(
         'type',
         'dobj'

@@ -52,7 +52,7 @@ g.V().as_(
 ).as_(
     'Alternative(peter_jane_thin)_01'
 ).outE().hasLabel(
-    'dep'
+    'dep_'
 ).has(
     'type',
     'amod'

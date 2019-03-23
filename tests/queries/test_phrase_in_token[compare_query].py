@@ -12,7 +12,7 @@ g.V().hasLabel(
 ).as_(
     'love_01'
 ).outE().hasLabel(
-    'dep'
+    'dep_'
 ).has(
     'type',
     'nsubj'
@@ -29,7 +29,7 @@ g.V().hasLabel(
 ).select(
     'love_01'
 ).outE().hasLabel(
-    'dep'
+    'dep_'
 ).inV().hasLabel(
     'Token'
 ).has(

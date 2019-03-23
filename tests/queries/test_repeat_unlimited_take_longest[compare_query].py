@@ -13,7 +13,7 @@ g.V().hasLabel(
     'love_01'
 ).repeat(
     x.outE().hasLabel(
-        'dep'
+        'dep_'
     ).inV().hasLabel(
         'Token'
     ).as_(
@@ -39,7 +39,7 @@ g.V().hasLabel(
 ).select(
     'Repeat(*Token*_ADJ)_01'
 ).outE().hasLabel(
-    'dep'
+    'dep_'
 ).inV().hasLabel(
     'Token'
 ).has(

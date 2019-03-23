@@ -32,7 +32,7 @@ g.V().union(
 ).select(
     'Union(peter_jane_thin)_01'
 ).outE().hasLabel(
-    'dep'
+    'dep_'
 ).has(
     'type',
     'amod'

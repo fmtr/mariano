@@ -12,7 +12,7 @@ g.V().hasLabel(
     'Alternative(amanda_mike_peter_football)_01'
 ).optional(
     x.outE().hasLabel(
-        'dep'
+        'dep_'
     ).has(
         'type',
         'dobj'
@@ -33,7 +33,7 @@ g.V().hasLabel(
     'Alternative(amanda_mike_peter_football)_01'
 ).optional(
     x.outE().hasLabel(
-        'dep'
+        'dep_'
     ).has(
         'type',
         'nsubj'
@@ -54,7 +54,7 @@ g.V().hasLabel(
     'Alternative(amanda_mike_peter_football)_01'
 ).optional(
     x.outE().hasLabel(
-        'dep'
+        'dep_'
     ).has(
         'type',
         'nsubj'
@@ -75,7 +75,7 @@ g.V().hasLabel(
     'Alternative(amanda_mike_peter_football)_01'
 ).optional(
     x.outE().hasLabel(
-        'dep'
+        'dep_'
     ).has(
         'type',
         'dobj'

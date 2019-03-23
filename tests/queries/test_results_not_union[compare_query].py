@@ -50,7 +50,7 @@ g.V().not_(
         ).as_(
             'curry_01'
         ).outE().hasLabel(
-            'dep'
+            'dep_'
         ).has(
             'type',
             'amod'
