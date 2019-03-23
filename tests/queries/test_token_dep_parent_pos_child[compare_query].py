@@ -12,13 +12,13 @@ g.V().hasLabel(
 ).as_(
     'VERB_01'
 ).outE().hasLabel(
-    'dep'
+    'dep_'
 ).inV().hasLabel(
     'Token'
 ).as_(
     '*Token*_01'
 ).outE().hasLabel(
-    'dep'
+    'dep_'
 ).has(
     'type',
     'amod'

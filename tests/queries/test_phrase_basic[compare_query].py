@@ -26,7 +26,7 @@ g.V().hasLabel(
 ).outE().hasLabel(
     'seq'
 ).inV().has(
-    'dep',
+    'dep_',
     'amod'
 ).hasLabel(
     'Token'
@@ -41,7 +41,7 @@ g.V().hasLabel(
 ).outE().hasLabel(
     'seq'
 ).inV().has(
-    'dep',
+    'dep_',
     'dobj'
 ).hasLabel(
     'Token'
