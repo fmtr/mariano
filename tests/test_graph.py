@@ -4,7 +4,7 @@ from tempfile import gettempdir
 from tests.config import GRAPH_HASH
 import graph
 
-PATH_XML=Path(r'd:/graph.xml')
+PATH_XML=Path(r'/tmp/graph.xml')
 
 g=graph.setup_graph()
 con=g.traversal_strategies.traversal_strategies[0].remote_connection

@@ -2,8 +2,18 @@ import spacy
 from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
 from gremlin_python.structure.graph import Graph
 from tqdm import tqdm
-
-from search import  Document
+import attr
+from gremlin_python.process.graph_traversal import __ as x, GraphTraversal
+from gremlin_python.structure.graph import Vertex
+from gremlin_python.process.traversal import Bytecode, P, T, Pop, Order, Scope
+from copy import deepcopy
+import hashlib
+#from tools import to_python, flatten_instructions
+import pandas as pd
+#from graph import nlp
+from collections import OrderedDict, Counter
+from tqdm import tqdm
+import spacy
 
 # load_statics(globals())
 nlp = spacy.load('en')
@@ -23,6 +33,11 @@ Bill likes pie but not beer.
 
 g_test = None
 
+def as_tags(*keys):
+    return {'tags': set(keys)}
+
+import attr
+import search
 
 def setup_graph(*docs):
     global g_test
@@ -31,61 +46,28 @@ def setup_graph(*docs):
         return g_test
 
     default_graph = not bool(docs)
-
-    # from gremlin_python.driver.client import Client
-    # client = Client('ws://localhost:8182/gremlin', 'g')
-    # schema_def = """
-    # mgmt = graph.openManagement()
-    # # mgmt.getEdgeLabel('dep').remove()
-    # dep = mgmt.makeEdgeLabel('dep').make()
-    # mgmt.commit()
-    # """
-    #
-    # # node_id = mgmt.makePropertyKey('node_id').dataType(String.class).cardinality(Cardinality.SINGLE).make()
-    # result_set = client.submit(schema_def)
-    # result_set.all()
-    # client.close()
-
     graph = Graph()
     traversal = graph.traversal()
     connection = DriverRemoteConnection('ws://localhost:8182/gremlin', 'g')
     g = traversal.withRemote(connection)
-    g.addV().next()
-    g.V().propertyMap().toList()
     g.V().drop().toList()
-    #connection.submit(f"graph.openManagement().get('cache.db-cache')")
-    #saturn = g.V().has('name', 'saturn').toList()
-    #g.V().toList()
-    #g.addV().toList()
-
-#g.addV().addE('dep')
-#graph = JanusGraphFactory.open("conf/janusgraph-cql.properties"); g=graph.traversal();mgmt = graph.openManagement()
-
-
     if not docs:
         docs = [document]
 
-    for prop in 'tense', 'dep', 'lemma', 'pos':
-        ...
-        #connection.submit(f"graph.createIndex('{prop}',Vertex.class)")
-
-
-
-    g.V().propertyMap().toList()
+    if default_graph:
+        g_test = g
 
     for doc in tqdm(docs,unit='document',desc='Indexing'):
         doc = doc.strip().splitlines()
         doc = ' '.join(doc)
         doc = nlp(doc)
-        Document.from_spacy(doc).to_graph(g)
-        #graph.createIndex('name',Vertex.class)
 
-    #for prop in 'tense', 'dep', 'lemma', 'pos':
-    #    connection.submit(f"graph.createIndex('{prop}',Vertex.class)")
-    #connection.submit(r'graph.getIndexedKeys(Vertex.class)')
 
-    if default_graph:
-        g_test = g
+        doc=search.Document.from_spacy(doc)
+        stem=doc.to_graph_lazy(g)
+        stem.toList()
+
+
     return g
 
 setup_graph()

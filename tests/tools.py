@@ -82,3 +82,10 @@ def compare_results(obj_query, request, msg=None):
         results_actual = results_actual.to_string(index=False)
 
     assert results_expected==results_actual
+
+def compare_dicts(actual, expected):
+    for key in actual.keys() | expected.keys():
+        assert key in actual, f'Key "{key}" missing from actual'
+        assert key in expected, f'Key "{key}" missing from expected'
+        assert actual[key] == expected[key], f'Key "{key}" not equal'
+

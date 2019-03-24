@@ -1,4 +1,5 @@
 from tests.fixtures import *
+from tests import tools
 from graph import nlp, setup_graph
 import pytest
 
@@ -30,4 +31,4 @@ def test_to_from_dict_vertex(sentence):
     remove_from_graph(token)
 
     assert token == token_from_dict
-    assert token == token_from_vertex
+    assert tools.compare_dicts(token.to_dict(), token_from_vertex.to_dict())

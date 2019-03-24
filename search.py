@@ -4,12 +4,13 @@ from gremlin_python.structure.graph import Vertex
 from gremlin_python.process.traversal import Bytecode, P, T, Pop, Order, Scope
 from copy import deepcopy
 import hashlib
-from tools import to_python, flatten_instructions
+# from tools import to_python, flatten_instructions
 import pandas as pd
 #from graph import nlp
 from collections import OrderedDict, Counter
 from tqdm import tqdm
-
+import spacy
+nlp = spacy.load('en_core_web_lg')
 
 def copy_traversal(t):
     if t == x:
@@ -42,8 +43,13 @@ class ElementGraph:
         return attr.asdict(self, filter=filter)
 
     def make_vertex(self, g, **kwargs):
+
+        if type(self) is Token:
+            return self.get_subquery()
+
+
         # to graph
-        token = g.addV(type(self).__name__)
+        token = g.addV(type(self).__name__).as_(self.var)
         # token.next()
         # g.V(token).addE('test').toList()
         # g.V().addE('test').toList()
@@ -51,6 +57,11 @@ class ElementGraph:
         for key, value in self.get_args(filter_out={'structured', 'query'}).items():
             if value is not None:
                 token.property(key, value)
+
+        #for child in self.children:
+
+        #    token.addE('dep_').from_(self.var).to(child.var).property('dep_',child.dep)
+
         return token.next()
 
     def make_dep(self, g, parent, dep, child, **kwargs):
@@ -62,6 +73,43 @@ class ElementGraph:
                 dep.property(key, value)
         dep = dep.to(g.V(child))
         return dep.next()
+
+    def get_vertex_properties_graph(self, stem):
+
+
+        for k, v in self.get_args(filter_out={'structured', 'query'}).items():
+            if v:
+                #v = self.get_vertex_alt(v)
+                stem = stem.property(k, v)
+
+        return stem
+
+    def get_subquery_graph(self, stem):
+        # query
+        #stem = self.apply_rel(stem, drct, rel)
+        stem=stem.addV(type(self).__name__).as_(self.var)
+        stem = self.get_vertex_properties_graph(stem)
+        #stem.next()
+        stem = self.get_subquery_children_graph(stem)
+
+        for child in self.children:
+            stem=stem.addE('dependency').from_(self.var).to(child.var)
+
+        return stem
+
+    def get_subquery_children_graph(self, stem):
+        # query
+        for child in self.children:
+            stem = child.get_subquery_graph(stem)
+
+        return stem
+
+    def to_graph_lazy(self, g):
+        # query
+        stem = self.get_subquery_graph(g)
+        # stem = self.get_var_selects(stem)
+
+        return stem
 
 
 @attr.s
@@ -166,7 +214,7 @@ class ElementQuery:
 
     def get_query(self, g):
         # query
-        stem = self.get_subquery(g.V(), None, None)
+        stem = self.get_subquery_graph(g.V())
         # stem = self.get_var_selects(stem)
 
         return stem
@@ -410,6 +458,10 @@ class Token(ElementQuery, ElementGraph):
         ).strip()
 
         self.text_phrase_len = self.text_phrase_len or len(self.text_phrase)
+
+
+
+
 
     def to_graph(self, g):
 
