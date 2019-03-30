@@ -1,16 +1,20 @@
-import attr
-from gremlin_python.process.graph_traversal import __ as x, GraphTraversal
-from gremlin_python.structure.graph import Vertex
-from gremlin_python.process.traversal import Bytecode, P, T, Pop, Order, Scope
-from copy import deepcopy
 import hashlib
+import json
+# from graph import nlp
+from collections import OrderedDict, Counter
+from copy import deepcopy
+
+import attr
 # from tools import to_python, flatten_instructions
 import pandas as pd
-#from graph import nlp
-from collections import OrderedDict, Counter
-from tqdm import tqdm
 import spacy
-nlp = spacy.load('en_core_web_lg')
+from gremlin_python.process.graph_traversal import __ as x
+from gremlin_python.process.traversal import P, Pop, Order, Scope
+from gremlin_python.structure.graph import Vertex
+from tqdm import tqdm
+
+nlp = spacy.load('en_core_web_sm')
+
 
 def copy_traversal(t):
     if t == x:
@@ -47,7 +51,6 @@ class ElementGraph:
         if type(self) is Token:
             return self.get_subquery()
 
-
         # to graph
         token = g.addV(type(self).__name__).as_(self.var)
         # token.next()
@@ -58,7 +61,7 @@ class ElementGraph:
             if value is not None:
                 token.property(key, value)
 
-        #for child in self.children:
+        # for child in self.children:
 
         #    token.addE('dep_').from_(self.var).to(child.var).property('dep_',child.dep)
 
@@ -67,7 +70,7 @@ class ElementGraph:
     def make_dep(self, g, parent, dep, child, **kwargs):
         dep = g.V(parent).addE(dep)
         # dep=
-        #dep.next()
+        # dep.next()
         for key, value in kwargs.items():
             if value is not None:
                 dep.property(key, value)
@@ -76,25 +79,24 @@ class ElementGraph:
 
     def get_vertex_properties_graph(self, stem):
 
-
         for k, v in self.get_args(filter_out={'structured', 'query'}).items():
             if v:
-                #v = self.get_vertex_alt(v)
+                # v = self.get_vertex_alt(v)
                 stem = stem.property(k, v)
 
         return stem
 
     def get_subquery_graph(self, stem):
         # query
-        #stem = self.apply_rel(stem, drct, rel)
-        stem=stem.addV(type(self).__name__).as_(self.var)
+        # stem = self.apply_rel(stem, drct, rel)
+        stem = stem.addV(type(self).__name__).as_(self.var)
         stem = self.get_vertex_properties_graph(stem)
-        #stem.next()
+        # stem.next()
         stem = self.get_subquery_children_graph(stem)
 
         for child in self.children:
-            stem=stem.addE('dependency').from_(self.var).to(child.var)
-
+            stem = stem.addE('dependency').from_(self.var).to(child.var)
+            stem.toList()
         return stem
 
     def get_subquery_children_graph(self, stem):
@@ -459,10 +461,6 @@ class Token(ElementQuery, ElementGraph):
 
         self.text_phrase_len = self.text_phrase_len or len(self.text_phrase)
 
-
-
-
-
     def to_graph(self, g):
 
         self.vertex = self.make_vertex(g)
@@ -512,7 +510,8 @@ class Token(ElementQuery, ElementGraph):
     @property
     def var_prefix(self):
         # query
-        return self.text or self.lemma or self.tag or self.pos or self.dep or f'*{type(self).__name__}*'
+        return (self.text or self.lemma or self.tag or self.pos or self.dep or
+                f'*{type(self).__name__}*')
 
     @classmethod
     def from_text(cls, text, nlp, dep=None):
@@ -595,26 +594,82 @@ class Token(ElementQuery, ElementGraph):
         if self.text or self.lemma:
             return nlp.vocab[self.text or self.lemma].vector
 
-    def to_graphson(self, writer=print, counter=None):
+    def inc_counter(self, counter):
+        counter.update(['id'])
+        return counter['id'] - 1
 
-        if not counter:
+    def to_graphson(self, writer=print, counter=None, invs=None, parent_id=None):
+        """
+        {"id":0,"label":"lbl","outE":{"dep_":[{"id":1111,"inV":1}]}}
+        {"id":1,"label":"lbl","inE":{ "dep_":[{"id":1222,"outV":0}]}}
+
+        {"id":0,"label":"lbl","outE":{"dep_":[{"id":1111,"outV":1}]}}
+        {"id":1,"label":"lbl","inE":{"dep_":[{"id":1222,"inV":0}]}}
+
+        """
+        if counter is None:
             counter = Counter()
 
-        graphson = self.get_args(filter_out={'regressive', 'structured'})
-        vid=counter.update('_id')
-        graphson['_id'] = counter['_id']
+        invs = invs or []
 
-        graphson['_outE'] = [
-            {
-                'label': 'dep_', 'type': child.dep,
-                '_outV': child.to_graphson(writer=writer, counter=counter)
-            }
+        vertex_id = self.inc_counter(counter)
+
+        vertex_props = {
+            k: [{'id': self.inc_counter(counter), 'value': v}]
+            for k, v in
+            self.get_args(filter_out={'regressive', 'structured'}).items()
+            if v is not None
+        }
+
+        children_gs = []
+        child_ids = [
+            child.to_graphson(writer=children_gs.append, counter=counter, invs=None,
+                              parent_id=vertex_id)
             for child in self.children
         ]
 
-        writer(graphson)
+        if parent_id is not None:
+            inv_edges = {'dep_':
+                [
+                    {'id': self.inc_counter(counter),
+                     'outV': parent_id,
+                     "properties": {'type': self.dep}
+                     }
+                ]
+            }
+        else:
+            inv_edges = {'dep_':[]}
 
-        return graphson['_id']
+        edge_gs = {
+            'dep_': [
+                {'id': self.inc_counter(counter),
+                 'inV': child_id,
+                 "properties": {'type': child.dep}
+                 }
+                for child, child_id in zip(self.children, child_ids)
+            ]
+        }
+
+        vertext_gs = {
+            'id': vertex_id,
+            'label': self.__class__.__name__,
+            # 'outE': edge_gs,
+            # 'inE': inv_edges,
+            'properties': vertex_props
+        }
+
+        if edge_gs['dep_']:
+            vertext_gs['outE'] = edge_gs
+        if inv_edges['dep_']:
+            vertext_gs['inE'] = inv_edges
+
+        graphson_str = json.dumps(vertext_gs) + '\n'
+        writer(graphson_str)
+
+        for child_gs in children_gs:
+            writer(child_gs)
+
+        return vertext_gs['id']
 
 
 @attr.s
@@ -857,7 +912,6 @@ class Alternative(ContainerMultiple):
     take = attr.ib(default=Container.FIRST)
 
     def get_subquery(self, stem, drct, rel):
-
         stem = stem.as_(self.var)
 
         for content in self.contents:
