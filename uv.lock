@@ -833,9 +833,14 @@ dependencies = [
     { name = "tqdm" },
 ]
 
+[package.optional-dependencies]
+test = [
+    { name = "pytest" },
+]
+
 [package.dev-dependencies]
 dev = [
-    { name = "pytest" },
+    { name = "mariano", extra = ["test"] },
 ]
 
 [package.metadata]
@@ -847,12 +852,14 @@ requires-dist = [
     { name = "lxml", specifier = "==6.2.1" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "pandas", specifier = "==3.1.2" },
+    { name = "pytest", marker = "extra == 'test'", specifier = "==9.2.0" },
     { name = "spacy", specifier = "==3.8.21" },
     { name = "tqdm", specifier = "==4.70.2" },
 ]
+provides-extras = ["test"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = "==9.2.0" }]
+dev = [{ name = "mariano", extras = ["test"] }]
 
 [[package]]
 name = "markdown-it-py"

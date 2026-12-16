@@ -1,0 +1,4 @@
+ACCEPT_ALL = False
+ACCEPT_RESULTS = False
+ACCEPT_QUERY = True
+GRAPH_HASH = '550ca68adaaa064eaeeaf36e9d2c7263'

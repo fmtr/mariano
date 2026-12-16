@@ -4,20 +4,24 @@ version = "0.0.0"
 description = "NLP experiments with spaCy and Gremlin"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
-dependencies = [
-    "attrs==26.1.0",
-    "corio==2.21.14",
-    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
-    "gremlinpython==3.8.3",
-    "lxml==6.2.1",
-    "numpy==2.5.5",
-    "pandas==3.1.2",
-    "spacy==3.8.21",
-    "tqdm==4.70.2",
-]
+dependencies = ["attrs==26.1.0", "corio==2.21.14", "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl", "gremlinpython==3.8.3", "lxml==6.2.1", "numpy==2.5.5", "pandas==3.1.2", "spacy==3.8.21", "tqdm==4.70.2"]
+keywords = []
+license = "Apache-2.0"
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[[project.authors]]
+name = "Frontmatter AI"
+email = "innovative.fowler@mask.pro.fmtr.dev"
+
+[project.urls]
+Homepage = "https://github.com/fmtr/mariano"
+
+[project.scripts]
 
 [dependency-groups]
-dev = ["pytest==9.2.0"]
+dev = ["mariano[test]"]
 
 [tool.corio.metadata]
 version = "0.0.0"
@@ -25,5 +29,37 @@ base = "python"
 description = "NLP experiments with spaCy and Gremlin"
 org_github = "fmtr"
 
+[tool.corio.test-envs]
+dev = ["dev"]
+
 [tool.uv]
 package = false
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["mariano*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+mariano = ["pyproject.package.toml", "**/assets/**"]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.tox]
+requires = ["tox>=4.22", "tox-uv>=1"]
+env_list = ["prod"]
+
+[tool.tox.env.dev]
+description = "Run mariano tests."
+deps = ["attrs==26.1.0", "corio==2.21.14", "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl", "gremlinpython==3.8.3", "lxml==6.2.1", "numpy==2.5.5", "pandas==3.1.2", "pytest==9.2.0", "spacy==3.8.21", "tqdm==4.70.2"]
+commands = [["python", "-m", "pytest", "-q", {replace = "posargs", default = ["mariano/tests"], extend = true}]]
+skip_install = true
+
+[tool.tox.env.prod]
+description = "Run mariano tests."
+deps = ["pytest==9.2.0"]
+commands = [["python", "-m", "pytest", "-q", {replace = "posargs", default = ["mariano/tests"], extend = true}]]
