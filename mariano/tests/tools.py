@@ -37,13 +37,10 @@ def results_to_df(results, obj_query):
 
     if results:
         results_df = pd.DataFrame(results)
-        #print(results_df.to_string())
         columns=[c.var for c in obj_query.subtree]
         results_df = results_df[columns]
         results_df = results_df.sort_values(by=list(results_df.columns))
 
-        # df = results_df.to_csv(encoding='UTF8', index=False)
-        # actual=pd.DataFrame(StringIO(csv_text_actual),index_col=False)
     else:
         results_df = None
 
@@ -51,7 +48,6 @@ def results_to_df(results, obj_query):
 
 
 def compare_query(obj_query, request, msg=None):
-    # Query
     path_query = (QUERIES_DIR / request.node.name).with_suffix('.py')
     query_text_actual = QUERY_HEADER.format(query=to_python(obj_query.get_query(query_source)))
     if ACCEPT_QUERY or ACCEPT_ALL or not path_query.exists():
@@ -61,7 +57,6 @@ def compare_query(obj_query, request, msg=None):
     assert query_text_expected == query_text_actual
 
 def compare_results(obj_query, request, msg=None):
-    # Results
     g = request.getfixturevalue('graph')
     results_actual = obj_query.get_results_vms(g)
     results_actual = results_to_df(results_actual, obj_query)

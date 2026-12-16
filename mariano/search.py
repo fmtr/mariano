@@ -62,19 +62,10 @@ class ElementGraph:
 
     def make_vertex(self, g, **kwargs):
 
-        # to graph
         token = g.add_v(type(self).__name__).as_(self.var)
-        # token.next()
-        # g.V(token).add_e('test').to_list()
-        # g.V().add_e('test').to_list()
-        # g.E('test').to_list()
         for key, value in self.get_args(filter_out={'structured', 'query'}).items():
             if value is not None:
                 token.property(key, value)
-
-        # for child in self.children:
-
-        #    token.add_e(Edge.DEPENDENCY).from_(self.var).to(child.var).property(Edge.DEPENDENCY,child.dep)
 
         return token.next()
 
@@ -90,17 +81,13 @@ class ElementGraph:
 
         for k, v in self.get_args(filter_out={'structured', 'query'}).items():
             if v:
-                # v = self.get_vertex_alt(v)
                 stem = stem.property(k, v)
 
         return stem
 
     def get_subquery_graph(self, stem):
-        # query
-        # stem = self.apply_rel(stem, drct, rel)
         stem = stem.add_v(type(self).__name__).as_(self.var)
         stem = self.get_vertex_properties_graph(stem)
-        # stem.next()
         stem = self.get_subquery_children_graph(stem)
 
         for child in self.children:
@@ -109,16 +96,13 @@ class ElementGraph:
         return stem
 
     def get_subquery_children_graph(self, stem):
-        # query
         for child in self.children:
             stem = child.get_subquery_graph(stem)
 
         return stem
 
     def to_graph_lazy(self, g):
-        # query
         stem = self.get_subquery_graph(g)
-        # stem = self.get_var_selects(stem)
 
         return stem
 
@@ -141,17 +125,14 @@ class ElementQuery:
             child.var_count = var_counts[i]
 
     def get_contents_children(self):
-        # query
         return self.children
 
     def get_subtree(self):
-        # query
         yield self
         for child in self.get_contents_children():
             yield from child.get_subtree()
 
     def get_vertex_alt(self, value):
-        # query
         if isinstance(value, StrEnum):
             return value.value
         if isinstance(value, (str, int, float, P)):
@@ -172,7 +153,6 @@ class ElementQuery:
         return stem
 
     def apply_rel(self, stem, drct, *rel):
-        # query
         if not drct:
             return stem
 
@@ -180,7 +160,6 @@ class ElementQuery:
         drct_op = drct_op_map[drct]
         drct = f'{drct}_e'
 
-        # rel=self.get_vertex_alt(rel)
         rel = [r for r in rel if r]
 
         stem = getattr(stem, drct)()
@@ -197,14 +176,18 @@ class ElementQuery:
         return getattr(stem, drct_op)()
 
     def get_subquery(self, stem, drct, rel):
-        # query
         stem = self.apply_rel(stem, drct, rel)
         stem = self.get_vertex_properties(stem).as_(self.var)
         stem = self.get_subquery_children(stem)
         return stem
 
     def get_subquery_children(self, stem):
-        # query
+        """
+
+        Return to the labelled parent after each child so sibling constraints
+        all apply to the same occurrence, not to the previous match.
+
+        """
         for child in self.children:
             stem = child.get_subquery(stem, 'out', self.REL)
             stem = stem.select(self.var)
@@ -212,11 +195,9 @@ class ElementQuery:
         return stem
 
     def get_query(self, g):
-        # query
         return self.get_subquery(g.V(), None, None)
 
     def get_results(self, g):
-        # query
         return tqdm(self.get_query(g).path().to_list(), unit='result', desc='Querying')
 
     def get_results_vertices(self, g):
@@ -237,7 +218,6 @@ class ElementQuery:
         return results
 
     def get_results_vms(self, g):
-        # query
         results_test = []
         paths = list(self.get_results(g))
         if type(paths) is not list:
@@ -335,7 +315,6 @@ class ElementQuery:
         return sim
 
     def get_results_test(self, g):
-        # query
         results = self.get_results(g)
 
         if results and type(results[0]) is Vertex:
@@ -359,35 +338,27 @@ class ElementQuery:
         return results_test
 
     def print(self, g, stream=print):
-        # query
         stream(to_python(self.get_query(g)))
 
     @property
     def var_prefix(self):
-        # query
         return f'*{type(self).__name__}*'
 
     @property
     def var_suffix(self):
-        # query
         return self.var_count
 
     @property
     def var(self):
-        # query
         return f'{self.var_prefix}_{str(self.var_suffix).zfill(2)}'
 
     def __neg__(self):
-        # query
         return Not(item=self)
 
     def __matmul__(self, other):
-        # query
         self.name = other
         return self
 
-
-# to_meta('structured') = {'structured': True}
 
 def as_tags(*keys):
     return {'tags': set(keys)}
@@ -398,6 +369,14 @@ type Match[T] = T | list[T] | P | None
 
 @dataclass
 class Token(ElementQuery, ElementGraph):
+    """
+
+    Represent a parsed word or a pattern for matching words. Only linguistic
+    and positional properties belong on the vertex. Children become edges;
+    capture names, output functions and vertex handles stay in Python.
+
+    """
+
     REL = Edge.DEPENDENCY
     LABELS = dict(pos=Pos, tag=Tag, dep=Dep, laterality=Side, tense=Tense)
     TENSES = {
@@ -428,15 +407,10 @@ class Token(ElementQuery, ElementGraph):
     )
     children: list[Token] = field(default_factory=list, metadata=as_tags('structured'))
 
-    # q only. (so will never be involved in to_graph)
     name: str | None = field(default=None, metadata=as_tags('structured', 'query'))
     output: Callable = field(default=lambda t: t.text, metadata=as_tags('structured', 'query'))
 
-    # g only. don't write to graph.
     vertex: Vertex | None = field(default=None, metadata=as_tags('structured'))
-
-    # def output(self, token):
-    #   return f'{token.text} from Token object'
 
     def child_order_values(self):
         return self.index_word or 0
@@ -500,7 +474,6 @@ class Token(ElementQuery, ElementGraph):
 
     @property
     def var_prefix(self):
-        # query
         prefix = self.text or self.lemma or self.tag or self.pos or self.dep
         if isinstance(prefix, list):
             return repr([str(value) for value in prefix])
@@ -570,9 +543,7 @@ class Token(ElementQuery, ElementGraph):
     def get_mismatch_vector(self, g, skip={}):
 
         vector_pos = [pos.value for pos in (Pos.NOUN, Pos.PROPN, Pos.VERB, Pos.ADJ)]
-        # skip={self.vertex}
         skip = [oc.vertex.id for oc in skip] or [self.vertex.id]
-        # props=g.V(self.vertex.id).propertyMap().next()
         downstream = g.V(self.vertex.id).repeat(x.out(Edge.DEPENDENCY.value).has_id(P.without(skip))).emit()
         downstream = downstream.has('pos', P.within(vector_pos)).properties('text').to_list()
         texts = [self.text] + [vp.value for vp in downstream]
@@ -593,11 +564,9 @@ class Token(ElementQuery, ElementGraph):
 
     def to_graphson(self, writer=print, counter=None, invs=None, parent_id=None):
         """
-        {"id":0,"label":"lbl","outE":{"dep_":[{"id":1111,"inV":1}]}}
-        {"id":1,"label":"lbl","inE":{ "dep_":[{"id":1222,"outV":0}]}}
 
-        {"id":0,"label":"lbl","outE":{"dep_":[{"id":1111,"outV":1}]}}
-        {"id":1,"label":"lbl","inE":{"dep_":[{"id":1222,"inV":0}]}}
+        Write one experimental GraphSON record per token in this dependency
+        subtree. The export omits word-order edges and document structure.
 
         """
         if counter is None:
@@ -646,8 +615,6 @@ class Token(ElementQuery, ElementGraph):
         vertext_gs = {
             'id': vertex_id,
             'label': self.__class__.__name__,
-            # 'outE': edge_gs,
-            # 'inE': inv_edges,
             'properties': vertex_props
         }
 
