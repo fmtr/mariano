@@ -1,4 +1,5 @@
 from mariano import search
+from mariano.labels import Dep, Pos, Take
 
 
 def process_content(c):
@@ -23,10 +24,10 @@ def token(text_field, text=None, children=None, negated=False, dep=None, tag=Non
 
 
 def noun(children=None, negated=False, dep=None, tag=None):
-    return token('lemma', text=None, children=children, negated=negated, dep=dep, tag=tag, pos='NOUN')
+    return token('lemma', text=None, children=children, negated=negated, dep=dep, tag=tag, pos=Pos.NOUN)
 
 def verb(children=None, negated=False, dep=None, tag=None):
-    return token('lemma', text=None, children=children, negated=negated, dep=dep, tag=tag, pos='VERB')
+    return token('lemma', text=None, children=children, negated=negated, dep=dep, tag=tag, pos=Pos.VERB)
 
 
 def word(text=None, children=None, negated=False, dep=None, tag=None, pos=None):
@@ -46,7 +47,7 @@ def union(*contents, children=None):
                         children=process_contents(children or []))
 
 
-def alt(*contents, children=None, take=search.Container.FIRST):
+def alt(*contents, children=None, take=Take.FIRST):
     return search.Alternative(contents=process_contents(contents),
                         children=process_contents(children or []), take=take)
 
@@ -55,7 +56,7 @@ def neg(item, children=None):
     return search.Not(item=process_content(item), children=process_contents(children or []))
 
 
-def repeat(item, children=None, take=search.Not.FIRST, limit=None):
+def repeat(item, children=None, take=Take.FIRST, limit=None):
     return search.Repeat(item=process_content(item), children=process_contents(children or []),
                          take=take, limit=limit)
 
@@ -65,3 +66,13 @@ def opt(item, children=None):
 
 def ident():
     return search.Identity()
+
+
+def coordinated(children=None) -> search.Union:
+    """
+
+    Match the current token and each term reachable by conjunction edges.
+    Apply any child constraints separately to each term.
+
+    """
+    return union(ident(), repeat(word(dep=Dep.CONJ)), children=children)

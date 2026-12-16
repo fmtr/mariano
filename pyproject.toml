@@ -4,7 +4,7 @@ version = "0.0.0"
 description = "NLP experiments with spaCy and Gremlin"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
-dependencies = ["attrs==26.1.0", "corio==2.21.14", "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl", "gremlinpython==3.8.3", "lxml==6.2.1", "numpy==2.5.5", "pandas==3.1.2", "spacy==3.8.21", "tqdm==4.70.2"]
+dependencies = ["corio==2.21.14", "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl", "gremlinpython==3.8.3", "lxml==6.2.1", "numpy==2.5.5", "pandas==3.1.2", "spacy==3.8.21", "tqdm==4.70.2"]
 keywords = []
 license = "Apache-2.0"
 
@@ -29,6 +29,9 @@ base = "python"
 description = "NLP experiments with spaCy and Gremlin"
 org_github = "fmtr"
 test_pass_env = ["JAVA_HOME", "MARIANO_JANUSGRAPH_LIB"]
+
+[tool.corio.metadata.docs]
+hooks = ["docs_hooks.py"]
 
 [tool.corio.test-envs]
 dev = ["dev"]
@@ -56,7 +59,7 @@ env_list = ["prod"]
 
 [tool.tox.env.dev]
 description = "Run mariano tests."
-deps = ["attrs==26.1.0", "corio==2.21.14", "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl", "gremlinpython==3.8.3", "jpype1==1.8.1", "lxml==6.2.1", "numpy==2.5.5", "pandas==3.1.2", "pytest==9.2.0", "spacy==3.8.21", "tqdm==4.70.2"]
+deps = ["corio==2.21.14", "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl", "gremlinpython==3.8.3", "jpype1==1.8.1", "lxml==6.2.1", "numpy==2.5.5", "pandas==3.1.2", "pytest==9.2.0", "spacy==3.8.21", "tqdm==4.70.2"]
 commands = [["python", "-m", "pytest", "-q", {replace = "posargs", default = ["mariano/tests"], extend = true}]]
 pass_env = ["JAVA_HOME", "MARIANO_JANUSGRAPH_LIB"]
 skip_install = true

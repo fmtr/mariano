@@ -1,7 +1,7 @@
 from mariano import search
+from mariano.labels import Dep, Pos, Take
 from mariano.tests.tools import param_query
 from mariano.tests.fixtures import *
-
 
 
 @param_query
@@ -39,13 +39,13 @@ def test_results_alt(request, func):
 
 @param_query
 def test_alt_take_longest(request, func):
-    alt = search.Alternative(contents=[peter, jane], take=search.Alternative.LONGEST)
+    alt = search.Alternative(contents=[peter, jane], take=Take.LONGEST)
     query = search.Token(children=[alt])
     func(query, request)
 
 @param_query
 def test_alt_take_longest_head(request, func):
-    alt = search.Alternative(contents=[peter, jane], take=search.Alternative.LONGEST_HEAD)
+    alt = search.Alternative(contents=[peter, jane], take=Take.LONGEST_HEAD)
     query = search.Token(lemma='love',children=[alt])
     func(query, request)
 
@@ -74,7 +74,7 @@ def test_union_with_union_syntactical_children(request, func):
 @param_query
 def test_alt_longest_with_syntactical_children(request, func):
     query = search.Alternative(contents=[peter, jane], children=[thin],
-                               take=search.Alternative.LONGEST)
+                               take=Take.LONGEST)
 
     func(query, request)
 
@@ -82,7 +82,7 @@ def test_alt_longest_with_syntactical_children(request, func):
 @param_query
 def test_alt_first_with_syntactical_children(request, func):
     alt = search.Alternative(contents=[peter, jane], children=[thin],
-                             take=search.Alternative.FIRST)
+                             take=Take.FIRST)
     query = search.Token(lemma='love', children=[alt])
     func(query, request)
 
@@ -90,7 +90,7 @@ def test_alt_first_with_syntactical_children(request, func):
 @param_query
 def test_not_with_syntactical_children(request, func):
     love = search.Token(lemma='love')
-    dobj = search.Token(dep='dobj')
+    dobj = search.Token(dep=Dep.DOBJ)
     query = search.Not(item=love, children=[mike, dobj])
     func(query, request)
 
@@ -121,7 +121,7 @@ def test_repeat_unlimited(request, func):
         lemma='love',
         children=[
             search.Repeat(
-                item=search.Token(), children=[search.Token(pos='ADJ')],
+                item=search.Token(), children=[search.Token(pos=Pos.ADJ)],
                 limit = None,
             )
         ]
@@ -135,7 +135,7 @@ def test_repeat_x1(request, func):
         lemma='love',
         children=[
             search.Repeat(
-                item=search.Token(), children=[search.Token(pos='ADJ')],
+                item=search.Token(), children=[search.Token(pos=Pos.ADJ)],
                 limit = 1,
             )
         ]
@@ -149,9 +149,9 @@ def test_repeat_unlimited_take_last(request, func):
         lemma='love',
         children=[
             search.Repeat(
-                item=search.Token(), children=[search.Token(pos='ADJ')],
+                item=search.Token(), children=[search.Token(pos=Pos.ADJ)],
                 limit = None,
-                take=search.Repeat.LAST
+                take=Take.LAST
             )
         ]
     )
@@ -163,9 +163,9 @@ def test_repeat_unlimited_take_longest(request, func):
         lemma='love',
         children=[
             search.Repeat(
-                item=search.Token(), children=[search.Token(pos='ADJ')],
+                item=search.Token(), children=[search.Token(pos=Pos.ADJ)],
                 limit = None,
-                take=search.Repeat.LONGEST_HEAD
+                take=Take.LONGEST_HEAD
             )
         ]
     )

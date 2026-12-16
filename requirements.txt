@@ -1,6 +1,5 @@
 # Historical March 2019 dependency pins (Python 3.7), for reference only.
 # For the current test environment, use pyproject.toml and uv.lock.
-attrs==19.1.0
 gremlinpython==3.3.3
 lxml==4.3.3
 numpy==1.16.2

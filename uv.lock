@@ -854,7 +854,6 @@ name = "mariano"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "attrs" },
     { name = "corio" },
     { name = "en-core-web-sm" },
     { name = "gremlinpython" },
@@ -878,7 +877,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "attrs", specifier = "==26.1.0" },
     { name = "corio", specifier = "==2.21.14" },
     { name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
     { name = "gremlinpython", specifier = "==3.8.3" },

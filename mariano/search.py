@@ -1,11 +1,15 @@
+from __future__ import annotations
+
 import hashlib
 import json
-# from graph import nlp
 from collections import OrderedDict, Counter
+from collections.abc import Callable
 from copy import deepcopy
+from dataclasses import dataclass, field, fields
+from enum import StrEnum
 
-import attr
-# from tools import to_python, flatten_instructions
+from mariano.labels import Dep, Edge, Label, Pos, Side, Tag, Take, Tense
+
 import numpy as np
 import pandas as pd
 import spacy
@@ -37,15 +41,24 @@ def get_hash(s):
     return hashlib.md5(s.encode('utf-8')).hexdigest()
 
 
-@attr.s
+@dataclass
 class ElementGraph:
 
-    def get_args(self, filter_out=set()):
+    def get_args(self, filter_out=frozenset()):
+        # Filter before descending: tokens have a cyclic parent reference.
+        def encode(value):
+            if isinstance(value, ElementGraph):
+                return value.get_args(filter_out)
+            if isinstance(value, list):
+                return [encode(item) for item in value]
+            if isinstance(value, StrEnum):
+                return value.value
+            return value
 
-        def filter(c, k):
-            return not filter_out & c.metadata.get('tags', set())
-
-        return attr.asdict(self, filter=filter)
+        return {
+            f.name: encode(getattr(self, f.name)) for f in fields(self)
+            if filter_out.isdisjoint(f.metadata.get('tags', ()))
+        }
 
     def make_vertex(self, g, **kwargs):
 
@@ -61,17 +74,15 @@ class ElementGraph:
 
         # for child in self.children:
 
-        #    token.add_e('dep_').from_(self.var).to(child.var).property('dep_',child.dep)
+        #    token.add_e(Edge.DEPENDENCY).from_(self.var).to(child.var).property(Edge.DEPENDENCY,child.dep)
 
         return token.next()
 
     def make_dep(self, g, parent, dep, child, **kwargs):
-        dep = g.V(parent).add_e(dep)
-        # dep=
-        # dep.next()
+        dep = g.V(parent).add_e(dep.value)
         for key, value in kwargs.items():
             if value is not None:
-                dep.property(key, value)
+                dep.property(key, value.value)
         dep = dep.to(x.V(child.id))
         return dep.next()
 
@@ -93,7 +104,7 @@ class ElementGraph:
         stem = self.get_subquery_children_graph(stem)
 
         for child in self.children:
-            stem = stem.add_e('dependency').from_(self.var).to(child.var)
+            stem = stem.add_e(self.REL.value).from_(self.var).to(child.var)
             stem.to_list()
         return stem
 
@@ -112,7 +123,7 @@ class ElementGraph:
         return stem
 
 
-@attr.s
+@dataclass
 class ElementQuery:
     REL = None
 
@@ -141,13 +152,14 @@ class ElementQuery:
 
     def get_vertex_alt(self, value):
         # query
-        if type(value) in {str, int, float, P, bool}:
+        if isinstance(value, StrEnum):
+            return value.value
+        if isinstance(value, (str, int, float, P)):
             return value
-        else:
-            if len(value) == 1:
-                return value[0]
-            else:
-                return P.within(*value)
+        values = [self.get_vertex_alt(item) for item in value]
+        if len(values) == 1:
+            return values[0]
+        return P.within(*values)
 
     def get_vertex_properties(self, stem):
 
@@ -180,7 +192,7 @@ class ElementQuery:
 
     def apply_rel_seq_dep(self, stem, rel, drct_op):
 
-        if 'seq' not in rel and self.dep:
+        if Edge.SEQ not in rel and self.dep:
             stem = stem.has('type', self.get_vertex_alt(self.dep))
         return getattr(stem, drct_op)()
 
@@ -263,17 +275,19 @@ class ElementQuery:
             for result in self.get_results_vertices(g)
         ]
 
-    def get_results_cols(self, g):
+    def get_results_cols(self, g, *, rank=False):
+        """
+
+        Project named captures into columns. Experimental similarity ranking
+        requires a model with static vocabulary vectors.
+
+        """
 
         col_names = list(OrderedDict.fromkeys([child.name for child in self.subtree if child.name]))
         objs_query = {child.var: child for child in self.subtree}
 
-        vectors_query = {
-            child.var: child.get_vector()
-            for child in self.subtree
-        }
-
-        # results = self.get_results_objects(g)
+        if rank:
+            vectors_query = {child.var: child.get_vector() for child in self.subtree}
 
         rows = []
         sims = []
@@ -288,6 +302,8 @@ class ElementQuery:
                     row[obj_query.name] = output
             rows.append(row)
 
+            if not rank:
+                continue
             vectors_result = {
                 k: o.get_mismatch_vector(g, skip=result.values())
                 for k, o in result.items()
@@ -295,10 +311,9 @@ class ElementQuery:
             sim = self.get_vectors_sim(vectors_query, vectors_result)
             sims.append(sim)
 
-        if not rows:
-            return pd.DataFrame(columns=col_names + ['sim'])
-
-        df = pd.DataFrame(rows)
+        df = pd.DataFrame(rows, columns=col_names)
+        if not rank:
+            return df
         df['sim'] = sims
         df = df.sort_values(by='sim', ascending=False)
 
@@ -378,48 +393,47 @@ def as_tags(*keys):
     return {'tags': set(keys)}
 
 
-@attr.s
+type Match[T] = T | list[T] | P | None
+
+
+@dataclass
 class Token(ElementQuery, ElementGraph):
-    REL = 'dep_'
+    REL = Edge.DEPENDENCY
+    LABELS = dict(pos=Pos, tag=Tag, dep=Dep, laterality=Side, tense=Tense)
     TENSES = {
-        'VB': 'present', 'VBD': 'past', 'VBG': 'present', 'VBN': 'past', 'VBP': 'present',
-        'VBZ': 'present'
+        Tag.VB: Tense.PRESENT, Tag.VBD: Tense.PAST, Tag.VBG: Tense.PRESENT,
+        Tag.VBN: Tense.PAST, Tag.VBP: Tense.PRESENT, Tag.VBZ: Tense.PRESENT,
     }
 
-    tag_args = {}
-
-    lemma = attr.ib(default=None)
-    text = attr.ib(default=None)
-    pos = attr.ib(default=None)
-    tag = attr.ib(default=None)
-
-    text_with_ws = attr.ib(default=None)
-    dep = attr.ib(default=None)
-    index_char = attr.ib(default=0)
-    index_word = attr.ib(default=0)
-
-    text_lower = attr.ib(default=None)
-    text_len = attr.ib(default=None)
-    text_phrase = attr.ib(default=None)
-    text_phrase_len = attr.ib(default=None)
-    start = attr.ib(default=None)
-    end = attr.ib(default=None)
-    index_from = attr.ib(default=None)
-    tense = attr.ib(default=None)
-    negated = attr.ib(default=None)
-    laterality = attr.ib(default=None)
-
-    # q+g: structured/regressive. don't write to vertex OR involve in to_dict, etc.
-    parent = attr.ib(default=None, metadata=as_tags('structured', 'regressive'), cmp=False)
-    # q+g: structured, but NOT regressive. so don't write to vertex.
-    children = attr.ib(factory=list, metadata=as_tags('structured'))
+    lemma: Match[str] = None
+    text: Match[str] = None
+    pos: Match[Pos] = None
+    tag: Match[Tag] = None
+    text_with_ws: str | None = None
+    dep: Match[Dep] = None
+    index_char: int = 0
+    index_word: int = 0
+    text_lower: Match[str] = None
+    text_len: int | None = None
+    text_phrase: str | None = None
+    text_phrase_len: int | None = None
+    start: int | None = None
+    end: int | None = None
+    index_from: int | None = None
+    tense: Match[Tense] = None
+    negated: bool | None = None
+    laterality: Side | None = None
+    parent: ElementQuery | None = field(
+        default=None, metadata=as_tags('structured', 'regressive'), compare=False, repr=False,
+    )
+    children: list[Token] = field(default_factory=list, metadata=as_tags('structured'))
 
     # q only. (so will never be involved in to_graph)
-    name = attr.ib(default=None, metadata=as_tags('structured', 'query'))
-    output = attr.ib(default=lambda t: t.text, metadata=as_tags('structured', 'query'))
+    name: str | None = field(default=None, metadata=as_tags('structured', 'query'))
+    output: Callable = field(default=lambda t: t.text, metadata=as_tags('structured', 'query'))
 
     # g only. don't write to graph.
-    vertex = attr.ib(default=None, metadata=as_tags('structured'))
+    vertex: Vertex | None = field(default=None, metadata=as_tags('structured'))
 
     # def output(self, token):
     #   return f'{token.text} from Token object'
@@ -427,7 +441,14 @@ class Token(ElementQuery, ElementGraph):
     def child_order_values(self):
         return self.index_word or 0
 
-    def __attrs_post_init__(self):
+    def __post_init__(self):
+
+        for key, enum in self.LABELS.items():
+            value = getattr(self, key)
+            if isinstance(value, list):
+                setattr(self, key, [enum(item) for item in value])
+            elif type(value) is str:
+                setattr(self, key, enum(value))
 
         self.children = sorted(self.children, key=lambda c: c.child_order_values())
         self.subtree = sorted(self.get_subtree(), key=lambda c: c.child_order_values())
@@ -471,29 +492,19 @@ class Token(ElementQuery, ElementGraph):
                     if cb.index_word <= ca.index_word:
                         continue
                     if ca.index_word == cb.index_word - 1:
-                        self.make_dep(g, ca.vertex, 'seq', cb.vertex)
-
-    def to_graph_conj_projection(self, g):
-
-        pass
-        # for ca in self.subtree:
-        #     if not ca.parent:
-        #         continue
-        #     for cb in ca.subtree:
-        #         if cb==ca:
-        #             continue
-        #         if cb.dep=='conj':
-        #             self.make_dep(g, ca.parent.vertex, 'dep_cp',cb.vertex, type=ca.dep)
+                        self.make_dep(g, ca.vertex, Edge.SEQ, cb.vertex)
 
     @property
     def root(self):
-        return self.dep == 'ROOT'
+        return self.dep == Dep.ROOT
 
     @property
     def var_prefix(self):
         # query
-        return (self.text or self.lemma or self.tag or self.pos or self.dep or
-                f'*{type(self).__name__}*')
+        prefix = self.text or self.lemma or self.tag or self.pos or self.dep
+        if isinstance(prefix, list):
+            return repr([str(value) for value in prefix])
+        return str(prefix or f'*{type(self).__name__}*')
 
     @classmethod
     def from_text(cls, text, nlp, dep=None):
@@ -508,8 +519,8 @@ class Token(ElementQuery, ElementGraph):
     @classmethod
     def from_spacy(cls, token, laterality=None):
 
-        lefts = [cls.from_spacy(c, laterality='left') for c in token.lefts]
-        rights = [cls.from_spacy(c, laterality='right') for c in token.rights]
+        lefts = [cls.from_spacy(c, laterality=Side.LEFT) for c in token.lefts]
+        rights = [cls.from_spacy(c, laterality=Side.RIGHT) for c in token.rights]
         children = lefts + rights
 
         return cls(
@@ -524,7 +535,7 @@ class Token(ElementQuery, ElementGraph):
             laterality=laterality,
             children=children,
             tense=cls.TENSES.get(token.tag_),
-            negated=any(c.dep_ == 'neg' for c in token.children),
+            negated=any(c.dep_ == Dep.NEG for c in token.children),
             text_lower=token.orth_.lower(),
             text_len=len(token.orth_),
             start=token.idx,
@@ -539,8 +550,8 @@ class Token(ElementQuery, ElementGraph):
 
     @classmethod
     def from_dict(cls, d):
-        d['children'] = [cls.from_dict(c) for c in d.get('children', [])]
-        return cls(**d)
+        children = [cls.from_dict(c) for c in d.get('children', [])]
+        return cls(**(d | {'children': children}))
 
     @classmethod
     def from_vertex(cls, v, g, recurse=False):
@@ -550,7 +561,7 @@ class Token(ElementQuery, ElementGraph):
         value_map['vertex'] = v
 
         if recurse:
-            child_nodes = g.V(v).out('dep_').to_list()
+            child_nodes = g.V(v).out(Edge.DEPENDENCY.value).to_list()
             children = [cls.from_vertex(cv, g, recurse=True) for cv in child_nodes]
             value_map['children'] = children
 
@@ -558,12 +569,12 @@ class Token(ElementQuery, ElementGraph):
 
     def get_mismatch_vector(self, g, skip={}):
 
-        VECTOR_POSS = {'NOUN', 'PROPN', 'VERB', 'ADJ'}
+        vector_pos = [pos.value for pos in (Pos.NOUN, Pos.PROPN, Pos.VERB, Pos.ADJ)]
         # skip={self.vertex}
         skip = [oc.vertex.id for oc in skip] or [self.vertex.id]
         # props=g.V(self.vertex.id).propertyMap().next()
-        downstream = g.V(self.vertex.id).repeat(x.out('dep_').has_id(P.without(skip))).emit()
-        downstream = downstream.has('pos', P.within(VECTOR_POSS)).properties('text').to_list()
+        downstream = g.V(self.vertex.id).repeat(x.out(Edge.DEPENDENCY.value).has_id(P.without(skip))).emit()
+        downstream = downstream.has('pos', P.within(vector_pos)).properties('text').to_list()
         texts = [self.text] + [vp.value for vp in downstream]
         vectors = np.asarray([nlp.vocab[text].vector for text in texts])
         return self.average_vector(vectors)
@@ -611,7 +622,7 @@ class Token(ElementQuery, ElementGraph):
         ]
 
         if parent_id is not None:
-            inv_edges = {'dep_':
+            inv_edges = {Edge.DEPENDENCY:
                 [
                     {'id': self.inc_counter(counter),
                      'outV': parent_id,
@@ -620,10 +631,10 @@ class Token(ElementQuery, ElementGraph):
                 ]
             }
         else:
-            inv_edges = {'dep_':[]}
+            inv_edges = {Edge.DEPENDENCY:[]}
 
         edge_gs = {
-            'dep_': [
+            Edge.DEPENDENCY: [
                 {'id': self.inc_counter(counter),
                  'inV': child_id,
                  "properties": {'type': child.dep}
@@ -640,9 +651,9 @@ class Token(ElementQuery, ElementGraph):
             'properties': vertex_props
         }
 
-        if edge_gs['dep_']:
+        if edge_gs[Edge.DEPENDENCY]:
             vertext_gs['outE'] = edge_gs
-        if inv_edges['dep_']:
+        if inv_edges[Edge.DEPENDENCY]:
             vertext_gs['inE'] = inv_edges
 
         graphson_str = json.dumps(vertext_gs) + '\n'
@@ -654,52 +665,28 @@ class Token(ElementQuery, ElementGraph):
         return vertext_gs['id']
 
 
-@attr.s
-class SynonymSet(ElementQuery):
-    name = attr.ib()
-
-
-@attr.s
-class Synonym(Token):
-    @classmethod
-    def from_spacy(cls, token):
-        return cls(
-            pos=token.pos_,
-            lemma=token.lemma_.lower(),
-            dep=token.dep_ if token.dep_ != 'ROOT' else None,
-            lefts=[cls.from_spacy(c) for c in token.lefts],
-            rights=[cls.from_spacy(c) for c in token.rights],
-        )
-
-    def get_var_selects(self, stem):
-        return stem
-
-    def to_graph_seq(self, g):
-        pass
-
-
-@attr.s
+@dataclass
 class Identity(Token):
     def get_subquery(self, stem, drct, rel):
         return stem.identity()
 
 
-@attr.s
+@dataclass
 class Sentence(ElementGraph, ElementQuery):
-    REL = 'root'
+    REL = Edge.ROOT
 
-    root = attr.ib(default=None, metadata=as_tags('structured'))
-    text = attr.ib(default=None)
-    index_document = attr.ib(default=None)
+    root: Token | None = field(default=None, metadata=as_tags('structured'))
+    text: str | None = None
+    index_document: int | None = None
 
-    vertex = attr.ib(default=None, metadata=as_tags('structured'))
-    name = attr.ib(default=None, metadata=as_tags('structured', 'query'))
-    output = attr.ib(default=lambda t: t.text, metadata=as_tags('structured', 'query'))
+    vertex: Vertex | None = field(default=None, metadata=as_tags('structured'))
+    name: str | None = field(default=None, metadata=as_tags('structured', 'query'))
+    output: Callable = field(default=lambda t: t.text, metadata=as_tags('structured', 'query'))
 
     def child_order_values(self):
         return self.index_document or 0
 
-    def __attrs_post_init__(self):
+    def __post_init__(self):
 
         self.children = []
         if self.root:
@@ -732,7 +719,7 @@ class Sentence(ElementGraph, ElementQuery):
         value_map['vertex'] = v
 
         if recurse:
-            root_vertex = g.V(v).out('root').next()
+            root_vertex = g.V(v).out(Edge.ROOT.value).next()
             root = CLASS_NAMES[root_vertex.label].from_vertex(root_vertex, g)
             value_map['root'] = root
 
@@ -745,17 +732,17 @@ class Sentence(ElementGraph, ElementQuery):
         return
 
 
-@attr.s
+@dataclass
 class Document(ElementGraph, ElementQuery):
-    REL = 'sentence'
+    REL = Edge.SENTENCE
 
-    name = attr.ib(default=None)
-    sentences = attr.ib(factory=list, metadata=as_tags('structured'))
+    name: str | None = None
+    sentences: list[Sentence | Container] = field(default_factory=list, metadata=as_tags('structured'))
 
     def child_order_values(self):
         return self.name or 0
 
-    def __attrs_post_init__(self):
+    def __post_init__(self):
         self.children = self.sentences
         self.subtree = list(self.get_subtree())
         self.apply_child_var_counts()
@@ -769,7 +756,7 @@ class Document(ElementGraph, ElementQuery):
             vertex_sentence = sentence.to_graph(g)
             dep = self.make_dep(g, self.vertex, self.REL, vertex_sentence)
         for sa, sb in zip(self.sentences, self.sentences[1:]):
-            self.make_dep(g, sa.vertex, 'seq', sb.vertex)
+            self.make_dep(g, sa.vertex, Edge.SEQ, sb.vertex)
 
         return self.vertex
 
@@ -787,13 +774,9 @@ class Document(ElementGraph, ElementQuery):
         return cls.from_spacy(nlp(text))
 
 
-@attr.s
+@dataclass
 class Container(Token):
-    FIRST = 'first'
-    LAST = 'last'
-    LONGEST = 'longest'
-    LONGEST_HEAD = 'longest_head'
-    _LONGEST_MAP = {LONGEST: 'text_phrase_len', LONGEST_HEAD: 'text_len'}
+    _LONGEST_MAP = {Take.LONGEST: 'text_phrase_len', Take.LONGEST_HEAD: 'text_len'}
 
     _operator = 'union'
     take = None
@@ -817,9 +800,9 @@ class Container(Token):
             prop = self._LONGEST_MAP[self.take]
             return stem.select(Pop.all_, f'{self.var}_opt') \
                 .order(Scope.local).by(prop, Order.desc).limit(Scope.local, 1)
-        elif self.take == self.FIRST:
+        elif self.take == Take.FIRST:
             return stem.select(Pop.first, f'{self.var}_opt')
-        elif self.take == self.LAST:
+        elif self.take == Take.LAST:
             return stem.select(Pop.last, f'{self.var}_opt')
 
     def get_subquery(self, stem, drct, rel):
@@ -830,46 +813,36 @@ class Container(Token):
         return stem
 
 
-@attr.s
-class ContainerSingletonMixin:
-    item = attr.ib()
+@dataclass
+class ContainerSingleton(Container):
+    item: Token = field(kw_only=True)
 
-    def __attrs_post_init__(self):
+    def __post_init__(self):
         self.contents = [self.item]
-        Container.__attrs_post_init__(self)
+        super().__post_init__()
 
 
-@attr.s
-class ContainerSingleton(ContainerSingletonMixin, Container):
-    pass
+@dataclass
+class ContainerMultiple(Container):
+    contents: list[ElementQuery] = field(default_factory=list)
 
 
-@attr.s
-class ContainerMultipleMixin:
-    contents = attr.ib(factory=list)
-
-
-@attr.s
-class ContainerMultiple(ContainerMultipleMixin, Container):
-    pass
-
-
-@attr.s
+@dataclass
 class Not(ContainerSingleton):
     _operator = 'not_'
 
 
-@attr.s
+@dataclass
 class Optional(ContainerSingleton):
     _operator = 'optional'
 
 
-@attr.s
+@dataclass
 class Repeat(ContainerSingleton):
     _operator = 'repeat'
 
-    limit = attr.ib(default=None)
-    take = attr.ib(default=Container.FIRST)
+    limit: int | None = None
+    take: Take = Take.FIRST
 
     def get_subquery(self, stem, drct, rel):
         item = self.item.get_subquery(x, drct, rel).as_(f'{self.var}_opt')
@@ -884,14 +857,14 @@ class Repeat(ContainerSingleton):
         return stem
 
 
-@attr.s
+@dataclass
 class Union(ContainerMultiple):
     _operator = 'union'
 
 
-@attr.s
+@dataclass
 class Alternative(ContainerMultiple):
-    take = attr.ib(default=Container.FIRST)
+    take: Take = Take.FIRST
 
     def get_subquery(self, stem, drct, rel):
         stem = stem.as_(self.var)
@@ -911,9 +884,9 @@ class Alternative(ContainerMultiple):
         return stem
 
 
-@attr.s
+@dataclass
 class Phrase(ContainerMultiple):
-    head = attr.ib(default=None)
+    head: Token | None = None
 
     def get_head_index(self):
 
@@ -928,7 +901,7 @@ class Phrase(ContainerMultiple):
 
         if contents:
             for content in contents:
-                stem = content.get_subquery(stem, drct, 'seq')
+                stem = content.get_subquery(stem, drct, Edge.SEQ)
             stem = stem.select(head.var)
         return stem
 
@@ -949,7 +922,7 @@ class Phrase(ContainerMultiple):
 
 
 CLASS_NAMES = {
-    'Token': Token,
-    'Sentence': Sentence,
-    'Document': Document
+    Label.TOKEN: Token,
+    Label.SENTENCE: Sentence,
+    Label.DOCUMENT: Document
 }

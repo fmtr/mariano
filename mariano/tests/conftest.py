@@ -12,7 +12,7 @@ def graph():
         yield setup_graph()
         return
 
-    from mariano.tests.embedded_graph import EmbeddedConnection
+    from mariano.embedded_graph import EmbeddedConnection
 
     connection = EmbeddedConnection(lib_dir)
     try:
