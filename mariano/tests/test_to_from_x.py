@@ -1,9 +1,8 @@
-from mariano.tests.fixtures import *
-from mariano.tests import tools
-from mariano.graph import nlp, setup_graph
 import pytest
 
-g = setup_graph()
+from mariano import search
+from mariano.graph import nlp
+from mariano.tests import tools
 
 sentences = """
 Steve loved Amanda until Wednesday.
@@ -12,23 +11,14 @@ Graham thought that Jennifer liked gardening, but she hated it.
 """.strip().splitlines()
 
 
-def to_graph(sentence):
-    token = search.Token.from_text(sentence, nlp=nlp)
-    token.to_graph(g)
-    return token
-
-
-def remove_from_graph(token):
-    vertices = [t.vertex for t in token.subtree]
-    g.V(*vertices).drop().iterate()
-
-
 @pytest.mark.parametrize('sentence', sentences)
-def test_to_from_dict_vertex(sentence):
-    token = to_graph(sentence)
+def test_to_from_dict_vertex(sentence, graph):
+    token = search.Token.from_text(sentence, nlp=nlp)
+    token.to_graph(graph)
     token_from_dict = search.Token.from_dict(token.to_dict())
-    token_from_vertex = search.Token.from_vertex(token.vertex, g, recurse=True)
-    remove_from_graph(token)
+    token_from_vertex = search.Token.from_vertex(token.vertex, graph, recurse=True)
+    vertices = [t.vertex for t in token.subtree]
+    graph.V(*vertices).drop().iterate()
 
     assert token == token_from_dict
     tools.compare_dicts(token.to_dict(), token_from_vertex.to_dict())

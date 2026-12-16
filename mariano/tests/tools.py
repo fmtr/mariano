@@ -2,12 +2,12 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 from itertools import zip_longest
-from mariano.graph import setup_graph
+from gremlin_python.process.anonymous_traversal import traversal
 from mariano.tests.config import ACCEPT_RESULTS, ACCEPT_QUERY, ACCEPT_ALL
 from mariano.tools import to_python
 from pytest import mark
 
-g=setup_graph()
+query_source = traversal().with_(None)
 
 TEST_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = TEST_DIR / 'results'
@@ -53,7 +53,7 @@ def results_to_df(results, obj_query):
 def compare_query(obj_query, request, msg=None):
     # Query
     path_query = (QUERIES_DIR / request.node.name).with_suffix('.py')
-    query_text_actual = QUERY_HEADER.format(query=to_python(obj_query.get_query(g)))
+    query_text_actual = QUERY_HEADER.format(query=to_python(obj_query.get_query(query_source)))
     if ACCEPT_QUERY or ACCEPT_ALL or not path_query.exists():
         path_query.write_text(query_text_actual, encoding='UTF8')
 
@@ -62,6 +62,7 @@ def compare_query(obj_query, request, msg=None):
 
 def compare_results(obj_query, request, msg=None):
     # Results
+    g = request.getfixturevalue('graph')
     results_actual = obj_query.get_results_vms(g)
     results_actual = results_to_df(results_actual, obj_query)
     path_results = (RESULTS_DIR / request.node.name).with_suffix('.csv')

@@ -54,17 +54,14 @@ def setup_graph(*docs):
         'ws://localhost:8182/gremlin', 'g', message_serializer=GraphSONSerializersV3d0()
     )
     g = traversal().with_(connection)
-    g.V().drop().iterate()
-    if not docs:
-        docs = [document]
-
+    load_documents(g, docs or (document,))
     if default_graph:
         g_test = g
+    return g
 
+
+def load_documents(g, docs):
+    g.V().drop().iterate()
     for doc in tqdm(docs, unit='document', desc='Indexing'):
         text = ' '.join(doc.strip().splitlines())
         search.Document.from_spacy(nlp(text)).to_graph(g)
-
-    return g
-
-setup_graph()
