@@ -20,7 +20,7 @@ def to_graph(sentence):
 
 def remove_from_graph(token):
     vertices = [t.vertex for t in token.subtree]
-    g.V(*vertices).drop().toList()
+    g.V(*vertices).drop().iterate()
 
 
 @pytest.mark.parametrize('sentence', sentences)

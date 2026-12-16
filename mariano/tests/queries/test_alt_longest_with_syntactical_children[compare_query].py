@@ -49,7 +49,7 @@ g.V().as_(
 ).limit(
     Scope.local,
     1
-).as_(
+).unfold().as_(
     'Alternative(peter_jane_thin)_01'
 ).outE().hasLabel(
     'dep_'

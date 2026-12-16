@@ -54,7 +54,7 @@ def setup_graph(*docs):
         'ws://localhost:8182/gremlin', 'g', message_serializer=GraphSONSerializersV3d0()
     )
     g = traversal().with_(connection)
-    g.V().drop().toList()
+    g.V().drop().iterate()
     if not docs:
         docs = [document]
 

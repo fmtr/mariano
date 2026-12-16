@@ -50,23 +50,23 @@ class ElementGraph:
     def make_vertex(self, g, **kwargs):
 
         # to graph
-        token = g.addV(type(self).__name__).as_(self.var)
+        token = g.add_v(type(self).__name__).as_(self.var)
         # token.next()
-        # g.V(token).addE('test').toList()
-        # g.V().addE('test').toList()
-        # g.E('test').toList()
+        # g.V(token).add_e('test').to_list()
+        # g.V().add_e('test').to_list()
+        # g.E('test').to_list()
         for key, value in self.get_args(filter_out={'structured', 'query'}).items():
             if value is not None:
                 token.property(key, value)
 
         # for child in self.children:
 
-        #    token.addE('dep_').from_(self.var).to(child.var).property('dep_',child.dep)
+        #    token.add_e('dep_').from_(self.var).to(child.var).property('dep_',child.dep)
 
         return token.next()
 
     def make_dep(self, g, parent, dep, child, **kwargs):
-        dep = g.V(parent).addE(dep)
+        dep = g.V(parent).add_e(dep)
         # dep=
         # dep.next()
         for key, value in kwargs.items():
@@ -87,14 +87,14 @@ class ElementGraph:
     def get_subquery_graph(self, stem):
         # query
         # stem = self.apply_rel(stem, drct, rel)
-        stem = stem.addV(type(self).__name__).as_(self.var)
+        stem = stem.add_v(type(self).__name__).as_(self.var)
         stem = self.get_vertex_properties_graph(stem)
         # stem.next()
         stem = self.get_subquery_children_graph(stem)
 
         for child in self.children:
-            stem = stem.addE('dependency').from_(self.var).to(child.var)
-            stem.toList()
+            stem = stem.add_e('dependency').from_(self.var).to(child.var)
+            stem.to_list()
         return stem
 
     def get_subquery_children_graph(self, stem):
@@ -151,7 +151,7 @@ class ElementQuery:
 
     def get_vertex_properties(self, stem):
 
-        stem = stem.hasLabel(type(self).__name__)
+        stem = stem.has_label(type(self).__name__)
         for k, v in self.get_args(filter_out={'structured', 'query'}).items():
             if v:
                 v = self.get_vertex_alt(v)
@@ -164,12 +164,9 @@ class ElementQuery:
         if not drct:
             return stem
 
-        # if drct == 'in':
-        #    drct = 'in_'
-
-        drct_op_map = {'out': 'in', 'in': 'out'}
-        drct_op = f'{drct_op_map[drct]}V'
-        drct = f'{drct}E'
+        drct_op_map = {'out': 'in_v', 'in': 'out_v'}
+        drct_op = drct_op_map[drct]
+        drct = f'{drct}_e'
 
         # rel=self.get_vertex_alt(rel)
         rel = [r for r in rel if r]
@@ -177,7 +174,7 @@ class ElementQuery:
         stem = getattr(stem, drct)()
 
         if rel:
-            stem = stem.hasLabel(self.get_vertex_alt(rel))
+            stem = stem.has_label(self.get_vertex_alt(rel))
 
         return self.apply_rel_seq_dep(stem, rel, drct_op)
 
@@ -208,7 +205,7 @@ class ElementQuery:
 
     def get_results(self, g):
         # query
-        return tqdm(self.get_query(g).path().toList(), unit='result', desc='Querying')
+        return tqdm(self.get_query(g).path().to_list(), unit='result', desc='Querying')
 
     def get_results_vertices(self, g):
 
@@ -247,7 +244,7 @@ class ElementQuery:
                 if not v:
                     vm = {}
                 else:
-                    vm = g.V(v).valueMap().toList()[0]
+                    vm = g.V(v).value_map().to_list()[0]
                 vm = {k: v[0] for k, v in vm.items()}
                 result_test[k] = vm
             results_test.append(result_test)
@@ -327,7 +324,7 @@ class ElementQuery:
         results = self.get_results(g)
 
         if results and type(results[0]) is Vertex:
-            return [g.V(v).valueMap().toList()[0].get('text', [None])[0] for v in results]
+            return [g.V(v).value_map().to_list()[0].get('text', [None])[0] for v in results]
 
         results_test = []
 
@@ -337,7 +334,7 @@ class ElementQuery:
             for k, v in result.items():
                 k = k.rsplit('_', 1)[0]
                 if v:
-                    vms = g.V(v).valueMap().toList()
+                    vms = g.V(v).value_map().to_list()
                     text = vms[0].get('text', [None])[0]
                 else:
                     text = ''
@@ -548,12 +545,12 @@ class Token(ElementQuery, ElementGraph):
     @classmethod
     def from_vertex(cls, v, g, recurse=False):
 
-        value_map = g.V(v).valueMap().next()
+        value_map = g.V(v).value_map().next()
         value_map = {k: v[0] for k, v in value_map.items()}
         value_map['vertex'] = v
 
         if recurse:
-            child_nodes = g.V(v).out('dep_').toList()
+            child_nodes = g.V(v).out('dep_').to_list()
             children = [cls.from_vertex(cv, g, recurse=True) for cv in child_nodes]
             value_map['children'] = children
 
@@ -565,8 +562,8 @@ class Token(ElementQuery, ElementGraph):
         # skip={self.vertex}
         skip = [oc.vertex.id for oc in skip] or [self.vertex.id]
         # props=g.V(self.vertex.id).propertyMap().next()
-        downstream = g.V(self.vertex.id).repeat(x.out('dep_').hasId(P.without(skip))).emit()
-        downstream = downstream.has('pos', P.within(VECTOR_POSS)).properties('text').toList()
+        downstream = g.V(self.vertex.id).repeat(x.out('dep_').has_id(P.without(skip))).emit()
+        downstream = downstream.has('pos', P.within(VECTOR_POSS)).properties('text').to_list()
         texts = [self.text] + [vp.value for vp in downstream]
         vectors = np.asarray([nlp.vocab[text].vector for text in texts])
         return self.average_vector(vectors)
@@ -730,7 +727,7 @@ class Sentence(ElementGraph, ElementQuery):
     @classmethod
     def from_vertex(cls, v, g, recurse=True):
 
-        value_map = g.V(v).valueMap().next()
+        value_map = g.V(v).value_map().next()
         value_map = {k: v[0] for k, v in value_map.items()}
         value_map['vertex'] = v
 
@@ -906,6 +903,9 @@ class Alternative(ContainerMultiple):
             stem = stem.select(self.var)
 
         stem = self.get_select(stem)
+        # A local limit keeps the winning vertex in a list on TinkerPop 3.8.
+        if self.take in self._LONGEST_MAP:
+            stem = stem.unfold()
         stem = stem.as_(self.var)
         stem = self.get_subquery_children(stem)
         return stem

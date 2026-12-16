@@ -63,7 +63,7 @@ g.V().hasLabel(
 ).limit(
     Scope.local,
     1
-).as_(
+).unfold().as_(
     'Alternative(peter_jane)_01'
 ).select(
     '*Token*_01'
