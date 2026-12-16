@@ -62,7 +62,7 @@ g.V().hasLabel(
     Scope.local
 ).by(
     'text_len',
-    Order.decr
+    Order.desc
 ).limit(
     Scope.local,
     1

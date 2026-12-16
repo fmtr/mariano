@@ -25,10 +25,7 @@ g.V().hasLabel(
     'love_01'
 ).outE().hasLabel(
     'seq'
-).inV().has(
-    'dep_',
-    'amod'
-).hasLabel(
+).inV().hasLabel(
     'Token'
 ).has(
     'lemma',
@@ -40,10 +37,7 @@ g.V().hasLabel(
     'thin_01'
 ).outE().hasLabel(
     'seq'
-).inV().has(
-    'dep_',
-    'dobj'
-).hasLabel(
+).inV().hasLabel(
     'Token'
 ).has(
     'lemma',

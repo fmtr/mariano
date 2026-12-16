@@ -6,6 +6,7 @@ from copy import deepcopy
 
 import attr
 # from tools import to_python, flatten_instructions
+import numpy as np
 import pandas as pd
 import spacy
 from gremlin_python.process.graph_traversal import __ as x
@@ -48,9 +49,6 @@ class ElementGraph:
 
     def make_vertex(self, g, **kwargs):
 
-        if type(self) is Token:
-            return self.get_subquery()
-
         # to graph
         token = g.addV(type(self).__name__).as_(self.var)
         # token.next()
@@ -74,7 +72,7 @@ class ElementGraph:
         for key, value in kwargs.items():
             if value is not None:
                 dep.property(key, value)
-        dep = dep.to(g.V(child))
+        dep = dep.to(x.V(child.id))
         return dep.next()
 
     def get_vertex_properties_graph(self, stem):
@@ -185,19 +183,9 @@ class ElementQuery:
 
     def apply_rel_seq_dep(self, stem, rel, drct_op):
 
-        if 'seq' in rel:
-            if self.dep:
-                stem = getattr(stem, drct_op)().has('dep_', self.get_vertex_alt(self.dep))
-            else:
-                stem = getattr(stem, drct_op)()
-        else:
-            if self.dep:
-                stem = stem.has('type', self.get_vertex_alt(self.dep))
-                stem = getattr(stem, drct_op)()
-            else:
-                stem = getattr(stem, drct_op)()
-
-        return stem
+        if 'seq' not in rel and self.dep:
+            stem = stem.has('type', self.get_vertex_alt(self.dep))
+        return getattr(stem, drct_op)()
 
     def get_subquery(self, stem, drct, rel):
         # query
@@ -216,10 +204,7 @@ class ElementQuery:
 
     def get_query(self, g):
         # query
-        stem = self.get_subquery_graph(g.V())
-        # stem = self.get_var_selects(stem)
-
-        return stem
+        return self.get_subquery(g.V(), None, None)
 
     def get_results(self, g):
         # query
@@ -298,7 +283,7 @@ class ElementQuery:
 
         for result in tqdm(self.get_results_objects(g), desc='Processing Results', unit='row'):
 
-            row = {name: pd.np.nan for name in col_names if name}
+            row = {name: np.nan for name in col_names if name}
             for var, obj_result in result.items():
                 obj_query = objs_query.get(var)
                 if obj_query and obj_query.name:
@@ -329,11 +314,11 @@ class ElementQuery:
             if query[k] is not None and result[k] is not None
         ]
 
-        vecs_query = pd.np.asarray([query[k] for k in both_keys]).flatten()
-        vecs_result = pd.np.asarray([result[k] for k in both_keys]).flatten()
+        vecs_query = np.asarray([query[k] for k in both_keys]).flatten()
+        vecs_result = np.asarray([result[k] for k in both_keys]).flatten()
 
-        dot_prod = pd.np.dot(vecs_query, vecs_result)
-        norm = pd.np.linalg.norm(vecs_query) * pd.np.linalg.norm(vecs_result)
+        dot_prod = np.dot(vecs_query, vecs_result)
+        norm = np.linalg.norm(vecs_query) * np.linalg.norm(vecs_result)
         sim = dot_prod / norm
         return sim
 
@@ -533,7 +518,7 @@ class Token(ElementQuery, ElementGraph):
         return cls(
             pos=token.pos_,
             tag=token.tag_,
-            lemma=token.lemma_,
+            lemma=token.lemma_.lower(),
             text=token.orth_,
             text_with_ws=token.text_with_ws,
             dep=token.dep_,
@@ -569,7 +554,7 @@ class Token(ElementQuery, ElementGraph):
 
         if recurse:
             child_nodes = g.V(v).out('dep_').toList()
-            children = [cls.from_vertex(cv, g) for cv in child_nodes]
+            children = [cls.from_vertex(cv, g, recurse=True) for cv in child_nodes]
             value_map['children'] = children
 
         return cls(**value_map)
@@ -583,7 +568,7 @@ class Token(ElementQuery, ElementGraph):
         downstream = g.V(self.vertex.id).repeat(x.out('dep_').hasId(P.without(skip))).emit()
         downstream = downstream.has('pos', P.within(VECTOR_POSS)).properties('text').toList()
         texts = [self.text] + [vp.value for vp in downstream]
-        vectors = pd.np.asarray([nlp.vocab[text].vector for text in texts])
+        vectors = np.asarray([nlp.vocab[text].vector for text in texts])
         return self.average_vector(vectors)
 
     def average_vector(self, vectors):
@@ -683,7 +668,7 @@ class Synonym(Token):
     def from_spacy(cls, token):
         return cls(
             pos=token.pos_,
-            lemma=token.lemma_,
+            lemma=token.lemma_.lower(),
             dep=token.dep_ if token.dep_ != 'ROOT' else None,
             lefts=[cls.from_spacy(c) for c in token.lefts],
             rights=[cls.from_spacy(c) for c in token.rights],
@@ -834,7 +819,7 @@ class Container(Token):
         if self.take in self._LONGEST_MAP:
             prop = self._LONGEST_MAP[self.take]
             return stem.select(Pop.all_, f'{self.var}_opt') \
-                .order(Scope.local).by(prop, Order.decr).limit(Scope.local, 1)
+                .order(Scope.local).by(prop, Order.desc).limit(Scope.local, 1)
         elif self.take == self.FIRST:
             return stem.select(Pop.first, f'{self.var}_opt')
         elif self.take == self.LAST:

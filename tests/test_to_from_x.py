@@ -31,4 +31,4 @@ def test_to_from_dict_vertex(sentence):
     remove_from_graph(token)
 
     assert token == token_from_dict
-    assert tools.compare_dicts(token.to_dict(), token_from_vertex.to_dict())
+    tools.compare_dicts(token.to_dict(), token_from_vertex.to_dict())

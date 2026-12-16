@@ -50,9 +50,9 @@ g.V().hasLabel(
         'Token'
     ).has(
         'lemma',
-        'hat'
+        'hate'
     ).as_(
-        'hat_01'
+        'hate_01'
     ).select(
         '*Sentence*_02'
     )

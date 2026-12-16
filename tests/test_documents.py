@@ -26,7 +26,7 @@ def test_document_sentence_complex(request, func):
 @param_query
 def test_document_sentence_union(request, func):
     loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
-    hates = search.Token(lemma='hat')
+    hates = search.Token(lemma='hate')
     query = search.Document(
         sentences=[
             search.Union(
@@ -44,7 +44,7 @@ def test_document_sentence_union(request, func):
 @param_query
 def test_document_union(request, func):
     loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
-    hates = search.Token(lemma='hat')
+    hates = search.Token(lemma='hate')
     docs = [
         search.Document(sentences=[search.Sentence(root=token)])
         for token in (loves, hates)

@@ -8,19 +8,19 @@ g.V().hasLabel(
     'Token'
 ).has(
     'lemma',
-    P.within('jane', 'peter')
+    P.within(['peter', 'jane'])
 ).has(
     'text',
-    P.within('Jane', 'Peter')
+    P.within(['Peter', 'Jane'])
 ).has(
     'pos',
-    P.within('PROPN', 'NOUN')
+    P.within(['NOUN', 'PROPN'])
 ).has(
     'tag',
-    P.within('NNP', 'NNP')
+    P.within(['NNP', 'NNP'])
 ).has(
     'dep',
-    P.within('dobj', 'nsubj')
+    P.within(['nsubj', 'dobj'])
 ).as_(
     "['Peter', 'Jane']_01"
 )

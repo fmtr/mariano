@@ -1,3 +1,3 @@
-*Document*_01,Union(*Sentence*_*Sentence*)_01,*Sentence*_01,love_01,jane_01,*Sentence*_02,hat_01
+*Document*_01,Union(*Sentence*_*Sentence*)_01,*Sentence*_01,love_01,jane_01,*Sentence*_02,hate_01
 "None_(None:None,None)","Peter loves thin Jane._(None:None,None)","Peter loves thin Jane._(None:None,None)","loves_(9:47,52)","Jane_(11:58,62)",,
 "None_(None:None,None)","Phil hates grim London._(None:None,None)",,,,"Phil hates grim London._(None:None,None)","hates_(19:92,97)"

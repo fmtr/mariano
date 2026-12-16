@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from pathlib import Path
 from itertools import zip_longest
@@ -28,7 +29,7 @@ def param_query(tr):
 def results_to_df(results, obj_query):
     results = [
         {k:
-             f'{v.get("text")}_({v.get("index_word")}:{v.get("start")},{v.get("end")})' if v else pd.np.nan
+             f'{v.get("text")}_({v.get("index_word")}:{v.get("start")},{v.get("end")})' if v else np.nan
          for k, v in result.items()
          }
         for result in results
@@ -76,12 +77,11 @@ def compare_results(obj_query, request, msg=None):
     else:
         results_expected = pd.read_csv(path_results, index_col=False)
 
-    if results_expected is not None:
-        results_expected = results_expected.to_string(index=False)
-    if results_actual is not None:
-        results_actual = results_actual.to_string(index=False)
-
-    assert results_expected==results_actual
+    if results_expected is None:
+        assert results_actual is None
+    else:
+        assert results_actual is not None
+        pd.testing.assert_frame_equal(results_expected, results_actual.reset_index(drop=True))
 
 def compare_dicts(actual, expected):
     for key in actual.keys() | expected.keys():

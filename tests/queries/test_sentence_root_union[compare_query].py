@@ -36,14 +36,14 @@ g.V().hasLabel(
         'Token'
     ).has(
         'lemma',
-        'hat'
+        'hate'
     ).as_(
-        'hat_01'
+        'hate_01'
     )
 ).as_(
-    'Union(love_hat)_01'
+    'Union(love_hate)_01'
 ).select(
-    'Union(love_hat)_01'
+    'Union(love_hate)_01'
 ).select(
     '*Sentence*_01'
 )

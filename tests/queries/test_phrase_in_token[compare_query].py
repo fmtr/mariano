@@ -42,10 +42,7 @@ g.V().hasLabel(
     'jane_01'
 ).inE().hasLabel(
     'seq'
-).outV().has(
-    'dep_',
-    'amod'
-).hasLabel(
+).outV().hasLabel(
     'Token'
 ).has(
     'lemma',

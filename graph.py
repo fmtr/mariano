@@ -1,6 +1,7 @@
 import spacy
 from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
-from gremlin_python.structure.graph import Graph
+from gremlin_python.driver.serializer import GraphSONSerializersV3d0
+from gremlin_python.process.anonymous_traversal import traversal
 from tqdm import tqdm
 import attr
 from gremlin_python.process.graph_traversal import __ as x, GraphTraversal
@@ -49,10 +50,10 @@ def setup_graph(*docs):
         return g_test
 
     default_graph = not bool(docs)
-    graph = Graph()
-    traversal = graph.traversal()
-    connection = DriverRemoteConnection('ws://localhost:8182/gremlin', 'g')
-    g = traversal.withRemote(connection)
+    connection = DriverRemoteConnection(
+        'ws://localhost:8182/gremlin', 'g', message_serializer=GraphSONSerializersV3d0()
+    )
+    g = traversal().with_(connection)
     g.V().drop().toList()
     if not docs:
         docs = [document]
@@ -60,25 +61,9 @@ def setup_graph(*docs):
     if default_graph:
         g_test = g
 
-    counter = Counter()
-    with open('graphson.json','w') as gs_file:
-        for doc in tqdm(docs[:1],unit='document',desc='Indexing'):
-            doc = doc.strip().splitlines()
-            doc = ' '.join(doc)
-            doc = nlp(doc)
-
-
-            for sent in doc.sents:
-                token=sent.root
-                token_graph=search.Token.from_spacy(token)
-                token_graph.to_graphson(writer=gs_file.write,counter=counter)
-
-        #from tests.tools import to_python
-        #doc=search.Document.from_spacy(doc)
-
-        #stem=doc.to_graph_lazy(g)
-        #stem.toList()
-        #py=to_python(stem)
+    for doc in tqdm(docs, unit='document', desc='Indexing'):
+        text = ' '.join(doc.strip().splitlines())
+        search.Document.from_spacy(nlp(text)).to_graph(g)
 
     return g
 

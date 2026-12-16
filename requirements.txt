@@ -1,5 +1,19 @@
-gremlinpython
-lxml
-spacy
-pandas
-pytest
+# Historical March 2019 dependency pins (Python 3.7), for reference only.
+# For the current test environment, use pyproject.toml and uv.lock.
+attrs==19.1.0
+gremlinpython==3.3.3
+lxml==4.3.3
+numpy==1.16.2
+pandas==0.24.2
+pytest==4.3.1
+spacy==2.0.18
+tqdm==4.31.1
+
+# Transitive pins for the old spaCy and pytest stacks.
+cymem==2.0.2
+murmurhash==1.0.2
+pluggy==0.9.0
+python-dateutil==2.8.0
+thinc==6.12.1
+
+https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-2.0.0/en_core_web_sm-2.0.0.tar.gz

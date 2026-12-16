@@ -59,7 +59,7 @@ g.V().hasLabel(
     Scope.local
 ).by(
     'text_phrase_len',
-    Order.decr
+    Order.desc
 ).limit(
     Scope.local,
     1
