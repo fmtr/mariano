@@ -60,7 +60,9 @@ directory. Then run:
 uv run --locked python -m pytest -q
 ```
 
-The same variables are passed through by the tox `dev` environment. Embedded mode
+Both tox environments pass these variables through. For test runs, you can also
+put both paths in a local `.janusgraph.toml` at the repository root, using the
+same uppercase keys and quoted absolute paths. Environment variables take precedence. Embedded mode
 uses a fresh in-memory graph; it needs neither a running database nor Podman.
 Without `MARIANO_JANUSGRAPH_LIB`, tests use a running Gremlin server on port
 8182. Use a disposable server: the test fixture clears its graph.
