@@ -1,5 +1,6 @@
 from mariano import search
-from mariano.labels import Dep, Pos, Take
+from mariano.examples.queries import choices, depth, exclusion, phrases
+from mariano.labels import Pos, Take
 from mariano.tests.tools import param_query
 from mariano.tests.fixtures import *
 
@@ -13,9 +14,7 @@ def test_results_not_union(request, func):
 
 @param_query
 def test_results_union(request, func):
-    union = search.Union(contents=[peter, jane])
-    query = search.Token(children=[union])
-    func(query, request)
+    func(choices.participants(), request)
 
 
 @param_query
@@ -32,16 +31,13 @@ def test_root_union(request, func):
 
 @param_query
 def test_results_alt(request, func):
-    union = search.Alternative(contents=[peter, jane])
-    query = search.Token(children=[union])
-    func(query, request)
+    func(choices.preferred_participant(), request)
 
 
 @param_query
 def test_alt_take_longest(request, func):
-    alt = search.Alternative(contents=[peter, jane], take=Take.LONGEST)
-    query = search.Token(children=[alt])
-    func(query, request)
+    func(choices.preferred_participant(Take.LONGEST), request)
+
 
 @param_query
 def test_alt_take_longest_head(request, func):
@@ -89,10 +85,7 @@ def test_alt_first_with_syntactical_children(request, func):
 
 @param_query
 def test_not_with_syntactical_children(request, func):
-    love = search.Token(lemma='love')
-    dobj = search.Token(dep=Dep.DOBJ)
-    query = search.Not(item=love, children=[mike, dobj])
-    func(query, request)
+    func(exclusion.excluding_love(), request)
 
 
 @param_query
@@ -110,37 +103,17 @@ def test_phrase_basic(request, func):
 
 @param_query
 def test_phrase_in_token(request, func):
-    thin_jane = search.Phrase(contents=[thin, jane], head=jane)
-    query = search.Token(lemma='love', children=[peter, thin_jane])
-    func(query, request)
+    func(phrases.phrase_object(), request)
 
 
 @param_query
 def test_repeat_unlimited(request, func):
-    query = search.Token(
-        lemma='love',
-        children=[
-            search.Repeat(
-                item=search.Token(), children=[search.Token(pos=Pos.ADJ)],
-                limit = None,
-            )
-        ]
-    )
-    func(query, request)
+    func(depth.modified_descendants(), request)
 
 
 @param_query
 def test_repeat_x1(request, func):
-    query = search.Token(
-        lemma='love',
-        children=[
-            search.Repeat(
-                item=search.Token(), children=[search.Token(pos=Pos.ADJ)],
-                limit = 1,
-            )
-        ]
-    )
-    func(query, request)
+    func(depth.modified_descendants(limit=1), request)
 
 
 @param_query

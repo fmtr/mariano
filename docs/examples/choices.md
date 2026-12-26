@@ -7,12 +7,8 @@ weight: 50
 In *Peter loves thin Jane*, the verb has two children that could satisfy a search for Peter **or** Jane. Should that produce two answers or one?
 
 ```python
-from mariano import search
-from mariano.labels import Dep, Take
 --8<--
-mariano/tests/fixtures.py:4:6
-mariano/tests/test_containers.py:14:18
-mariano/tests/test_containers.py:33:44
+mariano/examples/queries/choices.py
 --8<--
 ```
 
@@ -20,16 +16,16 @@ For that sentence, the three result files record different selections:
 
 | Operator | Selected child | Reason |
 | --- | --- | --- |
-| `Union` | Jane | The object matched |
-| `Union` | Peter | The subject matched too |
-| `Alternative` | Peter | The first branch in the query won |
-| `Take.LONGEST` | Jane | *thin Jane* is longer than *Peter* |
+| `participants()` | Jane | The object matched |
+| `participants()` | Peter | The subject matched too |
+| `preferred_participant()` | Peter | The first branch in the query won |
+| `preferred_participant(Take.LONGEST)` | Jane | *thin Jane* is longer than *Peter* |
 
 `LONGEST_HEAD` compares only the head words: *Peter* is longer than *Jane*. Choose the unit you want to compare before deciding how to break a tie between patterns.
 
 ## Two meanings of negation
 
-*Bill likes pie but not beer.* The parser attaches *not* to *beer*. To find what the sentence negates, ask for `search.Token(negated=True)`.
+*Bill likes pie but not beer.* The parser attaches *not* to *beer*. To find what the sentence negates, ask for `word(negated=True)`.
 
 <!-- results token_negated Negated token=*Token*_01 -->
 
@@ -37,7 +33,7 @@ A different question is “What does Mike do, excluding forms of *love*?” Here
 
 ```python
 --8<--
-mariano/tests/test_containers.py:90:95
+mariano/examples/queries/exclusion.py
 --8<--
 ```
 

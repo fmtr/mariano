@@ -1,4 +1,5 @@
 from mariano import search
+from mariano.examples.queries.context import mentions_jane
 from mariano.tests.tools import param_query
 from mariano.tests.fixtures import *
 
@@ -17,9 +18,7 @@ def test_document_sentence_basic(request, func):
 
 @param_query
 def test_document_sentence_complex(request, func):
-    loves = search.Token(lemma='love', children=[search.Token(lemma='jane')])
-    query = search.Document(sentences=[search.Sentence(root=loves)])
-    func(query, request)
+    func(mentions_jane(), request)
 
 
 @param_query

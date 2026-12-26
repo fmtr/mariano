@@ -25,12 +25,11 @@ mariano/examples/queries/lists.py
 
 ## How much does depth matter?
 
-Two regression queries ask a broader question: which descendants of *love* have an adjective child? They follow any dependency, not just conjunctions. Compare `test_repeat_x1` and `test_repeat_unlimited` in the following source.
+Two regression queries ask a broader question: which descendants of *love* have an adjective child? They follow any dependency, not just conjunctions. Compare `modified_descendants(limit=1)` with `modified_descendants()`.
 
 ```python
 --8<--
-mariano/tests/test_containers.py:1:2
-mariano/tests/test_containers.py:118:144
+mariano/examples/queries/depth.py
 --8<--
 ```
 

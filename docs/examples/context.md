@@ -18,11 +18,11 @@ The functions come from `mariano.helpers`. Import `Dep`, `Pos`, `Tag` and `Tense
 
 ## Change the scope
 
-The token query can match a verb inside a subordinate clause. To require it at the sentence root and keep the containing document, wrap the pattern in `Sentence` and `Document`:
+The token query can match a verb inside a subordinate clause. To require it at the sentence root and keep the containing document, wrap the pattern in `sentence()` and `document()`:
 
 ```python
 --8<--
-mariano/tests/test_documents.py:18:22
+mariano/examples/queries/context.py
 --8<--
 ```
 

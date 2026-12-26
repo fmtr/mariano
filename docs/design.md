@@ -30,7 +30,7 @@ Tokens also store the original spelling, lemma, grammatical tags, position and c
 
 The indexer and the query language share three classes: `Document`, `Sentence` and `Token`. When indexing, `Document.from_spacy` builds a tree of objects describing what the parser found. `to_graph` writes that tree to the database. When searching, you build a smaller tree describing what you want to find.
 
-`Token(lemma='love')` leaves the spelling open. `Token(lemma='love', text='loved')` fixes it. Add a child and you require a relationship; leave out the other children and they needn't match anything in particular. This is why an extra adverb doesn't spoil the acquisition example.
+`lemma('love')` leaves the spelling open. `word_cs('loved')` fixes it. Add a child and you require a relationship; leave out the other children and they needn't match anything in particular. This is why an extra adverb doesn't spoil the acquisition example.
 
 The functions in `mariano.helpers` construct those same objects. Python supplies the syntax, so a recurring pattern such as [a list of coordinated objects](examples/lists.md) can become an ordinary reusable function.
 

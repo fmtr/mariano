@@ -42,6 +42,25 @@ def lemma(text=None, children=None, negated=False, dep=None, tag=None, pos=None,
     return token('lemma',  text=text, children=children, negated=negated, dep=dep, tag=tag, pos=pos, tense=tense)
 
 
+def phrase(*terms: str | search.Token, head: int = 0) -> search.Phrase:
+    """
+
+    Match adjacent terms, attaching the phrase to its parent through the
+    term at the given zero-based position. Strings stand for lemmas.
+
+    """
+    contents = process_contents(terms)
+    return search.Phrase(contents=contents, head=contents[head])
+
+
+def sentence(root: str | search.Token | None = None) -> search.Sentence:
+    return search.Sentence(root=process_content(root))
+
+
+def document(*sentences: search.Sentence | search.Container) -> search.Document:
+    return search.Document(sentences=list(sentences))
+
+
 def union(*contents, children=None):
     return search.Union(contents=process_contents(contents),
                         children=process_contents(children or []))
